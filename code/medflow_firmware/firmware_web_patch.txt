@@ -1,0 +1,9 @@
+This file is REFERENCE ONLY — do not place it in the Arduino sketch folder.
+All changes from this patch have been merged into medflow_firmware.ino already.
+
+Summary of what was integrated:
+  1. #include "web_assets.h" at top of .ino
+  2. handleRoot() replaced → server.send_P(200, "text/html", INDEX_HTML)
+  3. handleTelemetry() added → GET /telemetry returns JSON for dashboard
+  4. server.on("/telemetry", handleTelemetry) registered in setup()
+
