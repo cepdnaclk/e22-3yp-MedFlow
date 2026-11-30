@@ -2,12 +2,27 @@
 
 // ============================================================
 //  MedFlow — Embedded Web Dashboard
-//  Served from ESP32 PROGMEM via ESPAsyncWebServer
-//  Single-file HTML + CSS + JS, no external dependencies
-//  except Chart.js loaded from CDN (cached by browser).
+//  Served from ESP32 PROGMEM via WebServer (WebServer.h).
 //
-//  WebSocket endpoint : ws://192.168.4.1/ws
-//  Telemetry rate     : 10 Hz (every 100 ms from ESP32)
+//  How to serve:
+//    server.on("/", [](){
+//      server.send_P(200, "text/html", INDEX_HTML);
+//    });
+//
+//  Required firmware endpoints:
+//    GET /telemetry  → JSON (see handleTelemetry below)
+//    GET /toggle     → start / pause
+//    GET /return     → fast return
+//    GET /stop       → emergency stop
+//    GET /tare       → tare load cell
+//    GET /setflow?val=<float> → set flow rate mL/min
+//
+//  Telemetry JSON schema (from handleTelemetry in .ino):
+//    { "state":"PUSHING"|"PAUSED"|"READY"|"OVERLOAD"|"MAX LIMIT",
+//      "flow_ml_min": 10.0,
+//      "delivered_ml": 3.2,
+//      "pos_cm": 2.5,
+//      "load_g": 450.0 }
 // ============================================================
 
 const char INDEX_HTML[] PROGMEM = R"rawliteral(
@@ -16,8 +31,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MedFlow — Infusion Monitor</title>
-  <meta name="description" content="Real-time monitoring dashboard for the MedFlow smart syringe infusion pump." />
+  <title>MedFlow — 50 mL Syringe Pump</title>
 
   <!-- Chart.js — loaded once and cached by the browser -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -218,12 +232,16 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
       margin-top: 6px;
     }
 
-    /* State badge colouring */
+    /* State badge colouring — matches firmware state strings */
     #kpiState { font-size: 1.5rem; }
-    #kpiState.INFUSING  { color: var(--green); }
-    #kpiState.PAUSED    { color: var(--amber); }
-    #kpiState.IDLE      { color: var(--muted); }
-    #kpiState.alarm     { color: var(--red); }
+    #kpiState.PUSHING    { color: var(--green); }
+    #kpiState.PAUSED     { color: var(--amber); }
+    #kpiState.READY      { color: var(--muted); }
+    #kpiState.OVERLOAD   { color: var(--red);   }
+
+    /* Position progress bar */
+    .prog-bar-wrap { background: var(--border); border-radius: 4px; height: 6px; margin-top: 8px; overflow: hidden; }
+    .prog-bar-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 1s, background 0.5s; }
 
     /* Battery bar */
     .batt-bar-wrap {
@@ -343,6 +361,11 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
       color: #fff;
     }
 
+    .btn-ret {
+      background: linear-gradient(135deg, #1e40af, #3b82f6);
+      color: #fff;
+    }
+
     .btn-stop {
       background: linear-gradient(135deg, #b91c1c, #ef4444);
       color: #fff;
@@ -351,8 +374,15 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
     }
 
     .btn-set {
-      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      background: linear-gradient(135deg, #374151, #6b7280);
       color: #fff;
+      grid-column: 1 / -1;
+    }
+
+    .btn-tare {
+      background: linear-gradient(135deg, #b45309, #d97706);
+      color: #fff;
+      grid-column: 1 / -1;
     }
 
     /* ── Alarm log ──────────────────────────────────────────── */
@@ -457,7 +487,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   <div class="topbar-brand">
     <div class="pulse-dot" id="wsDot"></div>
     <span>MedFlow</span>
-    <span style="font-weight:400;color:var(--muted);font-size:0.85rem;">Infusion Monitor</span>
+    <span style="font-weight:400;color:var(--muted);font-size:0.85rem;">50 mL Syringe Pump</span>
   </div>
   <div class="topbar-right">
     <span id="clockDisplay">--:--:--</span>
@@ -480,15 +510,15 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
     <!-- State -->
     <div class="card">
       <div class="card-title">Pump State</div>
-      <div class="kpi-value IDLE" id="kpiState">IDLE</div>
-      <div class="kpi-sub" id="kpiSyringe">No syringe profile</div>
+      <div class="kpi-value READY" id="kpiState">READY</div>
+      <div class="kpi-sub">50 mL Syringe</div>
     </div>
 
     <!-- Flow rate -->
     <div class="card">
       <div class="card-title">Flow Rate</div>
       <div class="kpi-value" id="kpiFlow">0.0</div>
-      <div class="kpi-unit">mL / hr</div>
+      <div class="kpi-unit">mL / min</div>
     </div>
 
     <!-- Delivered + progress ring -->
@@ -498,7 +528,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
         <div>
           <div class="kpi-value" id="kpiVol">0.00</div>
           <div class="kpi-unit">mL</div>
-          <div class="kpi-sub">of <span id="kpiTarget">—</span> mL target</div>
+          <div class="kpi-sub">of 50 mL total</div>
         </div>
         <div class="ring-wrap">
           <svg class="ring" width="64" height="64" viewBox="0 0 100 100">
@@ -510,15 +540,13 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
       </div>
     </div>
 
-    <!-- Battery -->
+    <!-- Plunger position -->
     <div class="card">
-      <div class="card-title">Battery</div>
-      <div class="kpi-value" id="kpiBatt">—</div>
-      <div class="kpi-unit">Volts</div>
-      <div class="batt-bar-wrap">
-        <div class="batt-bar-fill" id="battBar" style="width:0%"></div>
-      </div>
-      <div class="kpi-sub" id="kpiBattLabel">—</div>
+      <div class="card-title">Plunger Position</div>
+      <div class="kpi-value" id="kpiPos">0.00</div>
+      <div class="kpi-unit">cm</div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="posBar" style="width:0%"></div></div>
+      <div class="kpi-sub">of 10.5 cm stroke</div>
     </div>
 
   </div>
@@ -528,13 +556,13 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
     <!-- Occlusion force graph -->
     <div class="card">
-      <div class="card-title">Occlusion Force — Live Waveform</div>
+      <div class="card-title">Load Cell — Live Waveform</div>
       <div class="chart-wrap">
         <canvas id="forceChart"></canvas>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:0.78rem;color:var(--muted);">
         <span>Latest: <b id="forceNow" style="color:var(--text);">— N</b></span>
-        <span>Limit: <b id="forceLimit" style="color:var(--red);">— N</b></span>
+        <span>Overload limit: <b id="forceLimit" style="color:var(--red);">39.2 N</b></span>
       </div>
     </div>
 
@@ -544,13 +572,13 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
 
       <!-- Rate input -->
       <div class="ctrl-section">
-        <div class="ctrl-label">Target Rate</div>
+        <div class="ctrl-label">Target Flow Rate</div>
         <div class="rate-input-wrap">
-          <input type="number" id="inRate" min="0.1" max="150" step="0.5" value="25.0" />
-          <span class="unit-label">mL / hr</span>
+          <input type="number" id="inRate" min="0.1" max="200" step="0.1" value="10.0" />
+          <span class="unit-label">mL / min</span>
         </div>
-        <div class="btn-row" style="grid-template-columns:1fr;">
-          <button class="btn-set" id="btnSetRate" onclick="cmdSetRate()">Set Rate</button>
+        <div class="btn-row">
+          <button class="btn-set" id="btnSetRate" onclick="cmdSetRate()">&#9881; Set Rate</button>
         </div>
       </div>
 
@@ -558,19 +586,26 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
       <div class="ctrl-section">
         <div class="ctrl-label">Actions</div>
         <div class="btn-row">
-          <button class="btn-start" id="btnStart" onclick="cmdStart()">▶ Start</button>
-          <button class="btn-pause" id="btnPause" onclick="cmdSend('PAUSE')">⏸ Pause</button>
+          <button class="btn-start" id="btnStart"  onclick="cmdToggle()">&#9654; Start / Pause</button>
+          <button class="btn-ret"   id="btnReturn"  onclick="cmdReturn()">&#8617; Fast Return</button>
         </div>
         <div class="btn-row">
-          <button class="btn-stop"  id="btnStop"  onclick="cmdStop()">■ Emergency Stop</button>
+          <button class="btn-stop"  id="btnStop"   onclick="cmdStop()">&#9646; Emergency Stop</button>
+        </div>
+      </div>
+
+      <!-- Tare -->
+      <div class="ctrl-section">
+        <div class="btn-row">
+          <button class="btn-tare" onclick="cmdTare()">&#8869; Tare Load Cell</button>
         </div>
       </div>
 
       <!-- Force threshold display -->
       <div class="ctrl-section">
-        <div class="ctrl-label">Occlusion Threshold</div>
-        <div style="font-size:1.3rem;font-weight:700;color:var(--red);" id="dispThreshold">—</div>
-        <div class="kpi-unit">Newtons (set on pump)</div>
+        <div class="ctrl-label">Overload Threshold</div>
+        <div style="font-size:1.3rem;font-weight:700;color:var(--red);">39.2</div>
+        <div class="kpi-unit">Newtons &nbsp;(4 000 g limit)</div>
       </div>
     </div>
 
@@ -609,125 +644,117 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   setTimeout(clockTick, 1000);
 })();
 
-// ── WebSocket ─────────────────────────────────────────────────────────
-const WS_URL = `ws://${location.hostname}/ws`;
-let ws, reconnectTimer, txId = 1;
+// ── Connection state ──────────────────────────────────────────────────
+let consecutiveFails = 0;
 
-function connect() {
-  ws = new WebSocket(WS_URL);
-
-  ws.onopen = () => {
-    setWsStatus('connected');
-    clearTimeout(reconnectTimer);
-    logEvent('info', 'WebSocket connected to pump.');
-  };
-
-  ws.onclose = () => {
-    setWsStatus('disconnected');
-    logEvent('warning', 'WebSocket disconnected — retrying in 3 s…');
-    reconnectTimer = setTimeout(connect, 3000);
-  };
-
-  ws.onerror = () => setWsStatus('disconnected');
-
-  ws.onmessage = (e) => {
-    try { handleTelemetry(JSON.parse(e.data)); }
-    catch (_) {}
-  };
-}
-
-function setWsStatus(s) {
+function setConnState(s) {
   const badge = document.getElementById('wsBadge');
   const dot   = document.getElementById('wsDot');
   const map = {
-    connected:    ['LIVE',         'ws-badge',             false],
-    connecting:   ['CONNECTING…',  'ws-badge connecting',  true],
-    disconnected: ['OFFLINE',      'ws-badge disconnected', true],
+    connected:    ['LIVE',          'ws-badge',              false],
+    connecting:   ['CONNECTING\u2026', 'ws-badge connecting', true],
+    disconnected: ['OFFLINE',       'ws-badge disconnected', true],
   };
   const [text, cls, offline] = map[s] || map.connecting;
   badge.textContent = text;
-  badge.className = cls;
+  badge.className   = cls;
   dot.classList.toggle('offline', offline);
 }
 
-// ── Telemetry handler ─────────────────────────────────────────────────
-const ALARM_DEFS = {
-  0: null,
-  1: { level:'warning',  icon:'⚡', text:'NEAR END — Volume ≥ 90% delivered' },
-  2: { level:'critical', icon:'🚫', text:'CRITICAL — OCCLUSION DETECTED — Motor stopped' },
-  3: { level:'critical', icon:'🛑', text:'CRITICAL — END OF TRAVEL — Carriage limit hit' },
-  4: { level:'warning',  icon:'🔋', text:'WARNING — BATTERY LOW (< 10.2 V)' },
-};
+// ── HTTP polling (1 Hz) ────────────────────────────────────────────────
+async function pollTelemetry() {
+  try {
+    const r = await fetch('/telemetry', { signal: AbortSignal.timeout(2000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    handleTelemetry(d);
+    setConnState('connected');
+    consecutiveFails = 0;
+  } catch (e) {
+    consecutiveFails++;
+    if (consecutiveFails >= 2) setConnState('disconnected');
+  }
+}
+setInterval(pollTelemetry, 1000);
+setConnState('connecting');
+pollTelemetry(); // immediate first attempt
 
-let lastAlarmCode = 0;
+// ── Telemetry handler ─────────────────────────────────────────────────
+// Expected JSON: { state, flow_ml_min, delivered_ml, pos_cm, load_g }
+const G_TO_N       = 9.81 / 1000.0;
+const OVERLOAD_G   = 4000.0;
+const OVERLOAD_N   = OVERLOAD_G * G_TO_N;   // ≈ 39.2 N
+const MAX_STROKE_CM = 10.5;
+
+let lastState = '';
 
 function handleTelemetry(d) {
-  // State
+  // ── State KPI ──
   const stateEl = document.getElementById('kpiState');
-  stateEl.textContent = d.state || 'IDLE';
-  const isAlarm = d.alarm_code > 0;
-  stateEl.className = 'kpi-value ' + (isAlarm ? 'alarm' : (d.state || 'IDLE'));
+  stateEl.textContent = d.state || 'READY';
+  stateEl.className   = 'kpi-value ' + (d.state || 'READY');
 
-  // Syringe profile
-  document.getElementById('kpiSyringe').textContent = d.syringe_profile || 'No profile';
-
-  // Flow rate
+  // ── Flow rate ──
   document.getElementById('kpiFlow').textContent =
-    (d.flow_rate_ml_hr ?? 0).toFixed(1);
+    (d.flow_ml_min ?? 0).toFixed(1);
 
-  // Volume
-  const vol = d.vol_delivered_ml ?? 0;
-  const tgt = d.vol_target_ml   ?? 0;
+  // ── Volume + ring ──
+  const vol = d.delivered_ml ?? 0;
+  const tgt = 50.0;
   document.getElementById('kpiVol').textContent = vol.toFixed(2);
-  document.getElementById('kpiTarget').textContent = tgt > 0 ? tgt.toFixed(0) : '—';
-
-  // Progress ring  (circumference = 2π×45 ≈ 283)
-  const pct = tgt > 0 ? Math.min(vol / tgt, 1) : 0;
+  const pct = Math.min(vol / tgt, 1);
   document.getElementById('ringFill').style.strokeDashoffset = 283 * (1 - pct);
   document.getElementById('ringLabel').textContent = Math.round(pct * 100) + '%';
 
-  // Battery
-  const bv = (d.battery_mv ?? 0) / 1000;
-  document.getElementById('kpiBatt').textContent = bv.toFixed(2);
-  const battPct = Math.max(0, Math.min(100, ((bv - 10.2) / (12.6 - 10.2)) * 100));
-  const battBar = document.getElementById('battBar');
-  battBar.style.width = battPct.toFixed(0) + '%';
-  battBar.style.background = battPct > 40 ? 'var(--green)' : battPct > 20 ? 'var(--amber)' : 'var(--red)';
-  document.getElementById('kpiBattLabel').textContent = battPct > 40 ? 'Good' : battPct > 20 ? 'Low — charge soon' : 'Critical';
+  // ── Position bar ──
+  const posCm = d.pos_cm ?? 0;
+  document.getElementById('kpiPos').textContent = posCm.toFixed(2);
+  const posPct = Math.min((posCm / MAX_STROKE_CM) * 100, 100);
+  const posBar = document.getElementById('posBar');
+  posBar.style.width      = posPct.toFixed(0) + '%';
+  posBar.style.background = posPct < 85 ? 'var(--accent)'
+                          : posPct < 95 ? 'var(--amber)' : 'var(--red)';
 
-  // Force graph
-  const force = d.force_newtons ?? 0;
-  const limit = d.occlusion_limit_n ?? 0;
-  updateForceChart(force, limit);
-  document.getElementById('forceNow').textContent   = force.toFixed(2) + ' N';
-  document.getElementById('forceLimit').textContent = limit > 0 ? limit.toFixed(1) + ' N' : '—';
-  document.getElementById('dispThreshold').textContent = limit > 0 ? limit.toFixed(1) : '—';
+  // ── Force / load cell (g → N) ──
+  const forceN = (d.load_g ?? 0) * G_TO_N;
+  updateForceChart(forceN, OVERLOAD_N);
+  document.getElementById('forceNow').textContent   = forceN.toFixed(2) + ' N';
+  document.getElementById('forceLimit').textContent = OVERLOAD_N.toFixed(1) + ' N';
 
-  // Alarm banner
-  if (d.alarm_code !== lastAlarmCode) {
-    lastAlarmCode = d.alarm_code;
-    updateAlarmBanner(d.alarm_code);
-    if (d.alarm_code > 0) {
-      const a = ALARM_DEFS[d.alarm_code];
-      logEvent(a ? a.level : 'critical', a ? a.text : 'Unknown alarm code ' + d.alarm_code);
-    }
+  // ── Alarm banner ──
+  if (d.state !== lastState) {
+    lastState = d.state;
+    updateAlarmBanner(d.state);
+    if (d.state === 'OVERLOAD')
+      logEvent('critical', 'OVERLOAD \u2014 motor stopped. Clear before resuming.');
+    else if (d.state === 'MAX LIMIT')
+      logEvent('critical', 'End of travel (10.5 cm) reached. Press Fast Return.');
+    else if (d.state === 'PUSHING')
+      logEvent('info', 'Infusion started \u2014 ' + (d.flow_ml_min ?? 0).toFixed(1) + ' mL/min');
+    else if (d.state === 'PAUSED')
+      logEvent('warning', 'Infusion paused by operator.');
   }
 }
 
-function updateAlarmBanner(code) {
+function updateAlarmBanner(state) {
   const banner = document.getElementById('alarmBanner');
-  const a = ALARM_DEFS[code];
-  if (!a) {
+  if (state === 'OVERLOAD') {
+    document.getElementById('alarmIcon').textContent = '\uD83D\uDEAB';
+    document.getElementById('alarmText').textContent =
+      'CRITICAL \u2014 OVERLOAD \u2014 Motor stopped';
+    banner.className = 'alarm-banner active critical';
+  } else if (state === 'MAX LIMIT') {
+    document.getElementById('alarmIcon').textContent = '\uD83D\uDED1';
+    document.getElementById('alarmText').textContent =
+      'CRITICAL \u2014 END OF TRAVEL \u2014 10.5 cm limit hit';
+    banner.className = 'alarm-banner active critical';
+  } else {
     banner.className = 'alarm-banner';
-    return;
   }
-  document.getElementById('alarmIcon').textContent = a.icon;
-  document.getElementById('alarmText').textContent = a.text;
-  banner.className = 'alarm-banner active ' + a.level;
 }
 
 // ── Chart.js force waveform ───────────────────────────────────────────
-const CHART_WINDOW = 60; // seconds of data visible
+const CHART_WINDOW = 60;
 const forceLabels = [];
 const forceData   = [];
 let   limitData   = [];
@@ -739,7 +766,7 @@ const forceChart = new Chart(ctx, {
     labels: forceLabels,
     datasets: [
       {
-        label: 'Line Force (N)',
+        label: 'Load Force (N)',
         data: forceData,
         borderColor: '#3b82f6',
         backgroundColor: 'rgba(59,130,246,0.08)',
@@ -749,7 +776,7 @@ const forceChart = new Chart(ctx, {
         borderWidth: 2,
       },
       {
-        label: 'Occlusion Limit',
+        label: 'Overload Limit',
         data: limitData,
         borderColor: 'rgba(239,68,68,0.6)',
         borderDash: [6, 3],
@@ -781,7 +808,7 @@ const forceChart = new Chart(ctx, {
       },
       y: {
         beginAtZero: true,
-        suggestedMax: 30,
+        suggestedMax: 50,
         title: { display: true, text: 'Force (N)', color: '#6b83a0', font: { size: 11 } },
         ticks: { color: '#6b83a0' },
         grid:  { color: 'rgba(255,255,255,0.04)' },
@@ -798,7 +825,7 @@ function updateForceChart(force, limit) {
   if (forceLabels.length > CHART_WINDOW) {
     forceLabels.shift(); forceData.shift(); limitData.shift();
   }
-  forceChart.update('none'); // 'none' skips animation for performance
+  forceChart.update('none');
 }
 
 // ── Event log ─────────────────────────────────────────────────────────
@@ -813,13 +840,10 @@ function logEvent(level, msg) {
   el.innerHTML = `<span class="log-time">${t}</span><span>${msg}</span>`;
   log.prepend(el);
 
-  // Keep only the last 50 entries
   while (log.children.length > 50) log.lastChild.remove();
 }
 
 // ── Dialog (confirmation gate) ────────────────────────────────────────
-let _pendingAction = null;
-
 function openDialog(title, body, onConfirm) {
   document.getElementById('dialogTitle').textContent = title;
   document.getElementById('dialogBody').textContent  = body;
@@ -831,62 +855,62 @@ function closeDialog() {
   document.getElementById('overlay').classList.remove('open');
 }
 
-// ── Command senders ───────────────────────────────────────────────────
-function cmdSend(command, value = 0.0) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) {
-    logEvent('warning', 'Cannot send command — WebSocket not connected.');
-    return;
+// ── Command senders (HTTP GET to existing endpoints) ──────────────────
+async function sendCmd(url, label) {
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(3000) });
+    logEvent('info', label);
+  } catch (e) {
+    logEvent('warning', 'Command failed: ' + label + ' (' + e.message + ')');
   }
-  const frame = { command, value, transaction_id: txId++ };
-  ws.send(JSON.stringify(frame));
 }
 
-function cmdStart() {
-  const rate = parseFloat(document.getElementById('inRate').value);
-  if (isNaN(rate) || rate <= 0 || rate > 150) {
-    logEvent('warning', 'Invalid rate entered. Must be 0.1 – 150 mL/hr.');
-    return;
-  }
-  openDialog(
-    'Confirm Infusion Start',
-    `Start infusion at ${rate.toFixed(1)} mL/hr? Verify the syringe is correctly loaded before proceeding.`,
-    () => {
-      cmdSend('START', rate);
-      logEvent('info', `Start command sent — target ${rate.toFixed(1)} mL/hr.`);
-    }
-  );
+function cmdToggle() {
+  openDialog('Confirm', 'Toggle Start / Pause the infusion?', () => {
+    sendCmd('/toggle', 'Start/Pause command sent');
+  });
 }
 
-function cmdSetRate() {
-  const rate = parseFloat(document.getElementById('inRate').value);
-  if (isNaN(rate) || rate <= 0 || rate > 150) {
-    logEvent('warning', 'Invalid rate. Must be 0.1 – 150 mL/hr.');
-    return;
-  }
+function cmdReturn() {
   openDialog(
-    'Confirm Rate Change',
-    `Change delivery rate to ${rate.toFixed(1)} mL/hr while running?`,
-    () => {
-      cmdSend('SET_RATE', rate);
-      logEvent('info', `Rate change command sent → ${rate.toFixed(1)} mL/hr.`);
-    }
+    'Fast Return',
+    'Return plunger to initial position? This will stop the infusion.',
+    () => { sendCmd('/return', 'Fast return initiated'); }
   );
 }
 
 function cmdStop() {
   openDialog(
-    '⛔ Emergency Stop',
-    'This will immediately halt the motor and reset the pump to IDLE. Confirm only in an emergency.',
+    '\u26D4 Emergency Stop',
+    'Immediately halt the motor. Use only in emergencies.',
+    () => { sendCmd('/stop', 'Emergency stop triggered'); }
+  );
+}
+
+function cmdTare() {
+  sendCmd('/tare', 'Load cell tared');
+}
+
+function cmdSetRate() {
+  const rate = parseFloat(document.getElementById('inRate').value);
+  if (isNaN(rate) || rate <= 0 || rate > 200) {
+    logEvent('warning', 'Invalid flow rate. Must be 0.1\u2013200 mL/min.');
+    return;
+  }
+  openDialog(
+    'Set Flow Rate',
+    'Change delivery rate to ' + rate.toFixed(1) + ' mL/min?',
     () => {
-      cmdSend('STOP');
-      logEvent('critical', 'Emergency stop triggered by operator.');
+      fetch('/setflow?val=' + rate.toFixed(2), { signal: AbortSignal.timeout(3000) })
+        .then(() => logEvent('info', 'Flow rate \u2192 ' + rate.toFixed(1) + ' mL/min'))
+        .catch(e => logEvent('warning', 'Set rate failed: ' + e.message));
     }
   );
 }
 
 // ── Boot ──────────────────────────────────────────────────────────────
-setWsStatus('connecting');
-connect();
+logEvent('info', 'Dashboard loaded \u2014 connecting to pump\u2026');
+</script>
 </script>
 </body>
 </html>
