@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MedFlow &mdash; Syringe Pump</title>
+  <title>MedFlow &mdash; Multi-Pump Mosquitto Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
   <style>
     :root {
@@ -18,18 +19,21 @@
 
     /* Connection bar */
     .conn-bar{background:linear-gradient(90deg,rgba(59,130,246,0.2),rgba(59,130,246,0.08));border-bottom:1px solid rgba(59,130,246,0.35);padding:8px 28px;font-size:0.78rem;color:#93c5fd;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .conn-bar b{color:var(--text)}
-    .conn-status{display:flex;align-items:center;gap:6px;font-weight:600}
+    .conn-status{display:flex;align-items:center;gap:8px;font-weight:600}
     .conn-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);transition:background 0.4s}
     .conn-dot.live{background:var(--green);box-shadow:0 0 6px var(--green)}
     .conn-dot.dead{background:var(--red)}
+    .broker-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .broker-form input{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 10px;font-size:0.78rem;width:220px;outline:none}
+    .broker-form input:focus{border-color:var(--accent)}
+    .btn-mini{padding:5px 12px;font-size:0.74rem;border-radius:6px;background:var(--accent);color:#fff;border:none;cursor:pointer;font-weight:700;text-transform:uppercase}
 
     /* Nav */
     .topbar{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
     .topbar-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;letter-spacing:0.02em}
     .pulse-dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s ease-in-out infinite}
     @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
-    .topbar-right{display:flex;align-items:center;gap:18px;font-size:0.82rem;color:var(--muted)}
+    .topbar-right{display:flex;align-items:center;gap:14px;font-size:0.82rem;color:var(--muted)}
     .ws-badge{padding:3px 10px;border-radius:20px;font-size:0.75rem;font-weight:600;letter-spacing:0.05em;background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.3)}
     .ws-badge.offline{background:rgba(239,68,68,0.12);color:#fca5a5;border-color:rgba(239,68,68,0.3)}
 
@@ -37,7 +41,6 @@
     .alarm-banner{display:none;align-items:center;justify-content:center;gap:12px;padding:14px 24px;font-weight:700;font-size:1rem;letter-spacing:0.04em;text-transform:uppercase;animation:bannerFlash 1s ease-in-out infinite alternate}
     .alarm-banner.active{display:flex}
     .alarm-banner.critical{background:linear-gradient(90deg,rgba(239,68,68,0.25),rgba(239,68,68,0.12),rgba(239,68,68,0.25));border-bottom:2px solid var(--red);color:#fca5a5}
-    .alarm-banner.warning{background:linear-gradient(90deg,rgba(245,158,11,0.2),rgba(245,158,11,0.08),rgba(245,158,11,0.2));border-bottom:2px solid var(--amber);color:#fcd34d}
     @keyframes bannerFlash{from{opacity:1}to{opacity:0.7}}
     .alarm-icon{font-size:1.4rem}
 
@@ -46,6 +49,22 @@
     .grid{display:grid;gap:20px}
     .grid-top{grid-template-columns:repeat(4,1fr)}
     .grid-mid{grid-template-columns:2fr 1fr}
+
+    /* Fleet bar */
+    .fleet-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px}
+    .fleet-list{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1}
+    .fleet-empty{font-size:0.84rem;color:var(--muted)}
+    .pump-pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--text);cursor:pointer;transition:border-color 0.2s,background 0.2s;font-size:0.84rem}
+    .pump-pill:hover{border-color:var(--accent)}
+    .pump-pill.active{border-color:var(--accent);background:rgba(59,130,246,0.16);box-shadow:0 0 0 1px rgba(59,130,246,0.4)}
+    .pump-pill .p-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+    .pump-pill .p-dot.online{background:var(--green);box-shadow:0 0 6px var(--green)}
+    .pump-pill .p-dot.offline{background:var(--red)}
+    .pump-pill .p-state{font-size:0.72rem;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.06);color:var(--muted)}
+    .pump-pill .p-state.PUSHING{color:var(--green)}
+    .pump-pill .p-state.PAUSED{color:var(--amber)}
+    .pump-pill .p-state.OVERLOAD,.pump-pill .p-state.MAXLIMIT{color:var(--red)}
+    .btn-stop-all{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;padding:9px 14px;border-radius:8px;border:none;font-size:0.78rem;font-weight:700;cursor:pointer;text-transform:uppercase;white-space:nowrap}
 
     /* Cards */
     .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:border-color 0.3s}
@@ -57,7 +76,7 @@
     .kpi-unit{font-size:0.8rem;color:var(--muted);margin-top:4px}
     .kpi-sub{font-size:0.78rem;color:var(--muted);margin-top:6px}
     #kpiState{font-size:1.5rem;transition:color 0.4s}
-    #kpiState.PUSHING{color:var(--green)} #kpiState.PAUSED{color:var(--amber)} #kpiState.READY{color:var(--muted)} #kpiState.OVERLOAD{color:var(--red)} #kpiState.alarm{color:var(--red)}
+    #kpiState.PUSHING{color:var(--green)} #kpiState.PAUSED{color:var(--amber)} #kpiState.READY{color:var(--muted)} #kpiState.OVERLOAD,#kpiState.MAXLIMIT{color:var(--red)}
     .prog-bar-wrap{background:var(--border);border-radius:4px;height:6px;margin-top:8px;overflow:hidden}
     .prog-bar-fill{height:100%;border-radius:4px;background:var(--accent);transition:width 1s,background 0.5s}
     .ring-wrap{display:flex;align-items:center;justify-content:center;margin:8px 0 12px}
@@ -80,7 +99,6 @@
     button{font-family:var(--font);font-size:0.88rem;font-weight:700;letter-spacing:0.04em;border:none;border-radius:var(--radius-sm);padding:11px 14px;cursor:pointer;transition:opacity 0.2s,transform 0.1s;text-transform:uppercase}
     button:active{transform:scale(0.97)}
     .btn-start{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;box-shadow:0 4px 14px rgba(34,197,94,0.25)}
-    .btn-pause{background:linear-gradient(135deg,#b45309,#f59e0b);color:#fff}
     .btn-ret{background:linear-gradient(135deg,#1e40af,#3b82f6);color:#fff}
     .btn-stop{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;box-shadow:0 4px 14px rgba(239,68,68,0.25);grid-column:1/-1}
     .btn-set{background:linear-gradient(135deg,#374151,#6b7280);color:#fff;grid-column:1/-1}
@@ -88,8 +106,7 @@
 
     /* Log */
     .alarm-log{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
-    .log-entry{display:flex;align-items:baseline;gap:10px;padding:7px 10px;border-radius:6px;font-size:0.8rem;background:rgba(255,255,255,0.03);border-left:3px solid transparent;animation:slideIn 0.3s ease}
-    @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+    .log-entry{display:flex;align-items:baseline;gap:10px;padding:7px 10px;border-radius:6px;font-size:0.8rem;background:rgba(255,255,255,0.03);border-left:3px solid transparent}
     .log-entry.critical{border-color:var(--red);color:#fca5a5}
     .log-entry.warning{border-color:var(--amber);color:#fcd34d}
     .log-entry.info{border-color:var(--accent);color:#93c5fd}
@@ -116,20 +133,26 @@
 <div class="conn-bar">
   <div class="conn-status">
     <div class="conn-dot" id="connDot"></div>
-    <span id="connLabel">Connecting to pump&hellip;</span>
+    <span id="connLabel">Disconnected from Mosquitto&hellip;</span>
   </div>
-  <span id="lastUpdate" style="color:var(--muted)">No data yet</span>
+  <div class="broker-form">
+    <label for="brokerUrl" style="color:var(--muted)">Broker WS:</label>
+    <input type="text" id="brokerUrl" value="ws://localhost:9001" />
+    <button class="btn-mini" onclick="connectBroker()">Connect</button>
+    <span id="lastUpdate" style="color:var(--muted)">No data yet</span>
+  </div>
 </div>
 
 <header class="topbar">
   <div class="topbar-brand">
     <div class="pulse-dot"></div>
     <span>MedFlow</span>
-    <span style="font-weight:400;color:var(--muted);font-size:0.85rem;">50 mL Syringe Pump</span>
+    <span style="font-weight:400;color:var(--muted);font-size:0.85rem;">Multi-Pump MQTT Control</span>
   </div>
   <div class="topbar-right">
+    <span>Selected: <b id="selectedPumpLabel" style="color:var(--text)">none</b></span>
     <span id="clockDisplay">--:--:--</span>
-    <span class="ws-badge" id="liveBadge">LIVE</span>
+    <span class="ws-badge offline" id="liveBadge">OFFLINE</span>
   </div>
 </header>
 
@@ -139,11 +162,22 @@
 </div>
 
 <main class="page">
+  <div class="fleet-bar">
+    <div class="fleet-list" id="fleetList">
+      <span class="fleet-empty">Waiting for pumps on <code>medflow/+/telemetry</code>&hellip;</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <input type="text" id="manualPumpId" placeholder="pump-01" value="pump-01" style="background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:0.78rem;width:110px;outline:none" />
+      <button class="btn-mini" onclick="addManualPump()">Select Pump</button>
+      <button class="btn-stop-all" onclick="cmdStopAll()">&#9646; Stop All Pumps</button>
+    </div>
+  </div>
+
   <div class="grid grid-top" style="margin-bottom:20px">
     <div class="card">
       <div class="card-title">Pump State</div>
       <div class="kpi-value READY" id="kpiState">READY</div>
-      <div class="kpi-sub">50 mL Syringe</div>
+      <div class="kpi-sub" id="kpiPumpSub">50 mL Syringe</div>
     </div>
     <div class="card">
       <div class="card-title">Flow Rate</div>
@@ -186,7 +220,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-title" style="margin-bottom:16px">Pump Controls</div>
+      <div class="card-title" style="margin-bottom:16px">Pump Controls (<span id="ctrlPumpId">none</span>)</div>
       <div class="ctrl-section">
         <div class="ctrl-label">Target Flow Rate</div>
         <div class="rate-input-wrap">
@@ -239,14 +273,23 @@
 // ── Clock ────────────────────────────────────────────────────────────────────
 (function tick(){document.getElementById('clockDisplay').textContent=new Date().toLocaleTimeString('en-GB');setTimeout(tick,1000);})();
 
+// ── Constants & Fleet State ──────────────────────────────────────────────────
+const G_TO_N = 9.81 / 1000.0;
+const OVERLOAD_G = 4000.0;
+const OVERLOAD_N = OVERLOAD_G * G_TO_N;
+const MAX_STROKE_CM = 10.5;
+
+const pumps = {}; // { [pumpId]: { status, telemetry, chartLabels, chartData, chartLimit, lastState } }
+let selectedPump = null;
+let client = null;
+
 // ── Chart ─────────────────────────────────────────────────────────────────────
-const fl=[], fd=[], ld=[];
 const ctx = document.getElementById('forceChart').getContext('2d');
 const forceChart = new Chart(ctx, {
   type: 'line',
-  data: {labels: fl, datasets: [
-    {label:'Load Force (N)', data:fd, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.08)', fill:true, tension:0.3, pointRadius:0, borderWidth:2},
-    {label:'Overload Limit', data:ld, borderColor:'rgba(239,68,68,0.6)', borderDash:[6,3], pointRadius:0, borderWidth:1.5, fill:false},
+  data: {labels: [], datasets: [
+    {label:'Load Force (N)', data:[], borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.08)', fill:true, tension:0.3, pointRadius:0, borderWidth:2},
+    {label:'Overload Limit', data:[], borderColor:'rgba(239,68,68,0.6)', borderDash:[6,3], pointRadius:0, borderWidth:1.5, fill:false},
   ]},
   options:{
     responsive:true, maintainAspectRatio:false, animation:false,
@@ -262,65 +305,105 @@ const forceChart = new Chart(ctx, {
   }
 });
 
-function pushChart(forceN, limitN){
-  const t = new Date().toLocaleTimeString('en-GB');
-  fl.push(t); fd.push(+forceN.toFixed(3)); ld.push(limitN);
-  if (fl.length > 60){ fl.shift(); fd.shift(); ld.shift(); }
-  forceChart.update('none');
+function ensurePump(pumpId, initialStatus = 'online'){
+  if (!pumps[pumpId]){
+    pumps[pumpId] = {
+      status: initialStatus,
+      telemetry: null,
+      chartLabels: [],
+      chartData: [],
+      chartLimit: [],
+      lastState: ''
+    };
+    if (!selectedPump) selectPump(pumpId);
+    renderFleet();
+  }
+  return pumps[pumpId];
 }
 
-// ── Connection & UI helpers ───────────────────────────────────────────────────
-const G_TO_N = 9.81 / 1000.0;
-const OVERLOAD_G = 4000.0;
-const OVERLOAD_N = OVERLOAD_G * G_TO_N;   // ≈ 39.2 N
-const MAX_STROKE_CM = 10.5;
+function addManualPump(){
+  const id = document.getElementById('manualPumpId').value.trim();
+  if (!id) return;
+  ensurePump(id, 'offline');
+  selectPump(id);
+}
 
-let lastAlarmState = '';
-let consecutiveFails = 0;
+function selectPump(pumpId){
+  selectedPump = pumpId;
+  document.getElementById('selectedPumpLabel').textContent = pumpId || 'none';
+  document.getElementById('ctrlPumpId').textContent = pumpId || 'none';
+  document.getElementById('kpiPumpSub').textContent = pumpId ? (pumpId + ' • 50 mL Syringe') : '50 mL Syringe';
+  renderFleet();
+  if (pumpId && pumps[pumpId] && pumps[pumpId].telemetry){
+    renderSelectedPump(pumps[pumpId]);
+  }
+}
 
-function setConnected(ok){
+function renderFleet(){
+  const list = document.getElementById('fleetList');
+  const ids = Object.keys(pumps).sort();
+  if (ids.length === 0){
+    list.innerHTML = '<span class="fleet-empty">Waiting for pumps on <code>medflow/+/telemetry</code>&hellip;</span>';
+    return;
+  }
+  list.innerHTML = '';
+  ids.forEach(id => {
+    const p = pumps[id];
+    const st = p.telemetry ? p.telemetry.state : 'WAIT';
+    const stClass = st.replace(/[^A-Z]/g,'');
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'pump-pill' + (id === selectedPump ? ' active' : '');
+    pill.onclick = () => selectPump(id);
+    pill.innerHTML =
+      '<span class="p-dot ' + (p.status === 'online' ? 'online' : 'offline') + '"></span>' +
+      '<b>' + id + '</b>' +
+      '<span class="p-state ' + stClass + '">' + st + '</span>';
+    list.appendChild(pill);
+  });
+}
+
+function setBrokerConnected(ok, text){
   const dot   = document.getElementById('connDot');
   const label = document.getElementById('connLabel');
   const badge = document.getElementById('liveBadge');
-  dot.className   = 'conn-dot ' + (ok ? 'live' : 'dead');
-  label.textContent = ok ? 'Connected — polling at 1 Hz' : 'Pump offline — retrying…';
-  badge.className = 'ws-badge' + (ok ? '' : ' offline');
-  badge.textContent = ok ? 'LIVE' : 'OFFLINE';
+  dot.className     = 'conn-dot ' + (ok ? 'live' : 'dead');
+  label.textContent = text;
+  badge.className   = 'ws-badge' + (ok ? '' : ' offline');
+  badge.textContent = ok ? 'MQTT LIVE' : 'OFFLINE';
 }
 
-function updateAlarmBanner(state){
+function updateAlarmBanner(pumpId, state){
   const b = document.getElementById('alarmBanner');
   if (state === 'OVERLOAD'){
     document.getElementById('alarmIcon').textContent = '🚫';
-    document.getElementById('alarmText').textContent = 'CRITICAL — OVERLOAD DETECTED — Motor stopped';
+    document.getElementById('alarmText').textContent = pumpId + ' — CRITICAL OVERLOAD — Motor stopped';
     b.className = 'alarm-banner active critical';
   } else if (state === 'MAX LIMIT'){
     document.getElementById('alarmIcon').textContent = '🛑';
-    document.getElementById('alarmText').textContent = 'CRITICAL — END OF TRAVEL — 10.5 cm limit reached';
+    document.getElementById('alarmText').textContent = pumpId + ' — END OF TRAVEL — 10.5 cm limit reached';
     b.className = 'alarm-banner active critical';
   } else {
     b.className = 'alarm-banner';
   }
 }
 
-// ── Telemetry renderer ────────────────────────────────────────────────────────
-function handleTelemetry(d){
-  // State KPI
+function renderSelectedPump(p){
+  const d = p.telemetry;
+  if (!d) return;
+
   const s = document.getElementById('kpiState');
   s.textContent = d.state;
-  s.className   = 'kpi-value ' + d.state.replace(/[^A-Z]/g,'').replace('READY','READY');
+  s.className   = 'kpi-value ' + d.state.replace(/[^A-Z]/g,'');
 
-  // Flow (mL/min)
   document.getElementById('kpiFlow').textContent = d.flow_ml_min.toFixed(1);
 
-  // Volume ring
   const vol = d.delivered_ml, tgt = 50.0;
   document.getElementById('kpiVol').textContent = vol.toFixed(2);
   const pct = Math.min(vol / tgt, 1);
   document.getElementById('ringFill').style.strokeDashoffset = 283 * (1 - pct);
   document.getElementById('ringLabel').textContent = Math.round(pct * 100) + '%';
 
-  // Position bar
   const posCm = d.pos_cm;
   document.getElementById('kpiPos').textContent = posCm.toFixed(2);
   const posPct = Math.min((posCm / MAX_STROKE_CM) * 100, 100);
@@ -328,43 +411,91 @@ function handleTelemetry(d){
   bar.style.width = posPct.toFixed(0) + '%';
   bar.style.background = posPct < 85 ? 'var(--accent)' : posPct < 95 ? 'var(--amber)' : 'var(--red)';
 
-  // Load cell force (g → N)
-  const forceN  = d.load_g * G_TO_N;
-  const limitN  = OVERLOAD_N;
-  pushChart(forceN, limitN);
-  document.getElementById('forceNow').textContent  = forceN.toFixed(2) + ' N';
-  document.getElementById('forceLimit').textContent = limitN.toFixed(1) + ' N';
+  const forceN = d.load_g * G_TO_N;
+  forceChart.data.labels = p.chartLabels;
+  forceChart.data.datasets[0].data = p.chartData;
+  forceChart.data.datasets[1].data = p.chartLimit;
+  forceChart.update('none');
+  document.getElementById('forceNow').textContent   = forceN.toFixed(2) + ' N';
+  document.getElementById('forceLimit').textContent = OVERLOAD_N.toFixed(1) + ' N';
 
-  // Alarms
-  if (d.state !== lastAlarmState){
-    lastAlarmState = d.state;
-    updateAlarmBanner(d.state);
-    if (d.state === 'OVERLOAD')   logEvent('critical', 'OVERLOAD — motor stopped. Clear before resuming.');
-    if (d.state === 'MAX LIMIT')  logEvent('critical', 'End of travel (10.5 cm) reached.');
-    if (d.state === 'PUSHING')    logEvent('info',     'Infusion started — ' + d.flow_ml_min.toFixed(1) + ' mL/min');
-    if (d.state === 'PAUSED')     logEvent('warning',  'Infusion paused.');
-  }
-
+  updateAlarmBanner(selectedPump, d.state);
   document.getElementById('lastUpdate').textContent =
     'Last update: ' + new Date().toLocaleTimeString('en-GB');
 }
 
-// ── Polling loop (1 Hz) ────────────────────────────────────────────────────────
-async function pollTelemetry(){
-  try {
-    const r = await fetch('/telemetry', {signal: AbortSignal.timeout(2000)});
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-    handleTelemetry(d);
-    setConnected(true);
-    consecutiveFails = 0;
-  } catch(e){
-    consecutiveFails++;
-    if (consecutiveFails >= 2) setConnected(false);
+// ── Mosquitto MQTT Connection ────────────────────────────────────────────────
+function connectBroker(){
+  const input = document.getElementById('brokerUrl');
+  const url = input.value.trim();
+  if (!url) return;
+  localStorage.setItem('medflow_broker_ws', url);
+
+  if (client){
+    try { client.end(true); } catch(e){}
   }
+
+  setBrokerConnected(false, 'Connecting to ' + url + '…');
+  client = mqtt.connect(url, {
+    clientId: 'medflow-web-' + Math.random().toString(16).slice(2, 8),
+    reconnectPeriod: 3000,
+    connectTimeout: 5000
+  });
+
+  client.on('connect', () => {
+    setBrokerConnected(true, 'Connected to Mosquitto (' + url + ')');
+    logEvent('info', 'Connected to Mosquitto broker');
+    client.subscribe('medflow/+/telemetry');
+    client.subscribe('medflow/+/status');
+  });
+
+  client.on('reconnect', () => setBrokerConnected(false, 'Reconnecting to Mosquitto…'));
+  client.on('offline',   () => setBrokerConnected(false, 'Broker offline'));
+  client.on('error',     (err) => logEvent('warning', 'MQTT error: ' + err.message));
+
+  client.on('message', (topic, payload) => {
+    const parts = topic.split('/');
+    if (parts.length !== 3 || parts[0] !== 'medflow') return;
+    const pumpId = parts[1];
+    const kind   = parts[2];
+    const text   = payload.toString();
+    const p = ensurePump(pumpId);
+
+    if (kind === 'status'){
+      p.status = (text.trim() === 'online') ? 'online' : 'offline';
+      logEvent(p.status === 'online' ? 'info' : 'warning', pumpId + ' is ' + p.status);
+      renderFleet();
+      return;
+    }
+
+    if (kind === 'telemetry'){
+      try {
+        const d = JSON.parse(text);
+        p.status = 'online';
+        p.telemetry = d;
+        const t = new Date().toLocaleTimeString('en-GB');
+        const forceN = d.load_g * G_TO_N;
+        p.chartLabels.push(t);
+        p.chartData.push(+forceN.toFixed(3));
+        p.chartLimit.push(OVERLOAD_N);
+        if (p.chartLabels.length > 60){
+          p.chartLabels.shift(); p.chartData.shift(); p.chartLimit.shift();
+        }
+
+        if (d.state !== p.lastState){
+          p.lastState = d.state;
+          if (d.state === 'OVERLOAD')  logEvent('critical', pumpId + ': OVERLOAD — motor stopped.');
+          if (d.state === 'MAX LIMIT') logEvent('critical', pumpId + ': End of travel (10.5 cm) reached.');
+          if (d.state === 'PUSHING')   logEvent('info',     pumpId + ': Infusion started (' + d.flow_ml_min.toFixed(1) + ' mL/min)');
+          if (d.state === 'PAUSED')    logEvent('warning',  pumpId + ': Infusion paused.');
+        }
+
+        renderFleet();
+        if (pumpId === selectedPump) renderSelectedPump(p);
+      } catch(e){}
+    }
+  });
 }
-setInterval(pollTelemetry, 1000);
-pollTelemetry(); // immediate first poll
 
 // ── Event log ────────────────────────────────────────────────────────────────
 function logEvent(level, msg){
@@ -388,52 +519,72 @@ function openDialog(title, body, onConfirm){
 }
 function closeDialog(){ document.getElementById('overlay').classList.remove('open'); }
 
-// ── Commands ──────────────────────────────────────────────────────────────────
-async function sendCmd(url, label){
-  try {
-    await fetch(url, {signal: AbortSignal.timeout(3000)});
-    logEvent('info', label);
-  } catch(e){
-    logEvent('warning', 'Command failed: ' + label + ' (' + e.message + ')');
+// ── MQTT Commands ─────────────────────────────────────────────────────────────
+function publishCmd(targetPump, payloadObj, label){
+  if (!client || !client.connected){
+    logEvent('warning', 'Not connected to Mosquitto');
+    return;
   }
+  if (!targetPump){
+    logEvent('warning', 'No pump selected');
+    return;
+  }
+  const topic = 'medflow/' + targetPump + '/cmd';
+  client.publish(topic, JSON.stringify(payloadObj));
+  logEvent('info', '[' + targetPump + '] ' + label);
 }
 
 function cmdToggle(){
-  openDialog('Confirm', 'Toggle Start / Pause the infusion?', ()=>{
-    sendCmd('/toggle', 'Start/Pause command sent');
+  if (!selectedPump) return logEvent('warning', 'Select a pump first');
+  openDialog('Confirm', 'Toggle Start / Pause on ' + selectedPump + '?', ()=>{
+    publishCmd(selectedPump, {action: 'toggle'}, 'Start/Pause command sent');
   });
 }
 
 function cmdReturn(){
-  openDialog('Fast Return', 'Return plunger to initial position? This will stop infusion.', ()=>{
-    sendCmd('/return', 'Fast return initiated');
+  if (!selectedPump) return logEvent('warning', 'Select a pump first');
+  openDialog('Fast Return', 'Return plunger to initial position on ' + selectedPump + '?', ()=>{
+    publishCmd(selectedPump, {action: 'return'}, 'Fast return initiated');
   });
 }
 
 function cmdStop(){
-  openDialog('⛔ Emergency Stop', 'Immediately halt the motor. Use only in emergencies.', ()=>{
-    sendCmd('/stop', 'Emergency stop triggered');
+  if (!selectedPump) return logEvent('warning', 'Select a pump first');
+  openDialog('⛔ Emergency Stop', 'Immediately halt ' + selectedPump + '?', ()=>{
+    publishCmd(selectedPump, {action: 'stop'}, 'Emergency stop triggered');
+  });
+}
+
+function cmdStopAll(){
+  openDialog('⛔ STOP ALL PUMPS', 'Broadcast emergency stop to EVERY connected pump?', ()=>{
+    publishCmd('all', {action: 'stop'}, 'Broadcast emergency stop sent to all pumps');
   });
 }
 
 function cmdTare(){
-  sendCmd('/tare', 'Load cell tared');
+  if (!selectedPump) return logEvent('warning', 'Select a pump first');
+  publishCmd(selectedPump, {action: 'tare'}, 'Load cell tare sent');
 }
 
 function cmdSetRate(){
+  if (!selectedPump) return logEvent('warning', 'Select a pump first');
   const rate = parseFloat(document.getElementById('inRate').value);
   if (isNaN(rate) || rate <= 0 || rate > 200){
     logEvent('warning', 'Invalid flow rate. Must be 0.1–200 mL/min.'); return;
   }
-  openDialog('Set Flow Rate', 'Change delivery rate to ' + rate.toFixed(1) + ' mL/min?', ()=>{
-    fetch('/setflow?val=' + rate.toFixed(2), {signal: AbortSignal.timeout(3000)})
-      .then(()=> logEvent('info', 'Flow rate → ' + rate.toFixed(1) + ' mL/min'))
-      .catch(e => logEvent('warning', 'Set rate failed: ' + e.message));
+  openDialog('Set Flow Rate', 'Change ' + selectedPump + ' rate to ' + rate.toFixed(1) + ' mL/min?', ()=>{
+    publishCmd(selectedPump, {action: 'setflow', val: +rate.toFixed(2)}, 'Flow rate → ' + rate.toFixed(1) + ' mL/min');
   });
 }
 
-logEvent('info', 'Dashboard loaded — connecting to pump…');
+// Auto-connect on load
+const savedBroker = localStorage.getItem('medflow_broker_ws');
+if (savedBroker){
+  document.getElementById('brokerUrl').value = savedBroker;
+} else if (location.hostname && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1'){
+  document.getElementById('brokerUrl').value = 'ws://' + location.hostname + ':9001';
+}
+connectBroker();
 </script>
 </body>
 </html>
-
