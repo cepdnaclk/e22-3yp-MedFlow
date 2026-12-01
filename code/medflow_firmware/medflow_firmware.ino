@@ -50,6 +50,11 @@ PubSubClient mqttClient(espClient);
 #define DIR_PIN   17
 #define EN_PIN    18
 
+// ── Status Bulbs (LEDs) & Alarm Buzzer Pins ───────────────────────────
+#define GREEN_LED_PIN  4    // Normal state bulb
+#define RED_LED_PIN    5    // Emergency overload bulb
+#define BUZZER_PIN     41   // Alarm buzzer
+
 // ── 4x4 Matrix Keypad ─────────────────────────────────────────────────
 const byte ROWS = 4;
 const byte COLS = 4;
@@ -75,7 +80,7 @@ float FLOW_CALIBRATION_FACTOR = 4.166f;          // corrects for measured vs tar
 
 // ── Load Cell ─────────────────────────────────────────────────────────
 float calibration_factor = 478.8;
-float MAX_SAFE_LOAD_G    = 4000.0;               // ~39.2 N
+float MAX_SAFE_LOAD_G    = 2039.0;               // ~20.0 N
 
 // ── Step Timing Bounds (microseconds) ────────────────────────────────
 const unsigned long MIN_STEP_INTERVAL_US  = 140;
@@ -119,6 +124,10 @@ unsigned long lastBtnMillis  = 0;
 unsigned long lastWebMillis  = 0;
 unsigned long lastMqttReconnectMs = 0;
 unsigned long lastMqttPublishMs   = 0;
+unsigned long lastAlarmBlinkMs    = 0;
+unsigned long lastAlarmCheckMs    = 0;
+bool          alarmPulseState     = false;
+bool          alarmMuted          = false;
 
 // ============================================================
 //  KINEMATICS HELPERS
@@ -366,11 +375,30 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 
   if (msg.indexOf("\"stop\"") >= 0 || msg == "stop") {
     webAbortRequested = true;
+    alarmMuted        = true;
+    digitalWrite(BUZZER_PIN, LOW);
+    if (overloadTripped && fabs(currentLoadG) < MAX_SAFE_LOAD_G) {
+      overloadTripped = false;
+    }
     if (isRunning) {
       isRunning = false;
       digitalWrite(EN_PIN, HIGH);
-      uiDirty = true;
     }
+    uiDirty = true;
+    lastMqttPublishMs = 0;
+  } else if (msg.indexOf("\"ack\"") >= 0 || msg == "ack") {
+    alarmMuted = true;
+    digitalWrite(BUZZER_PIN, LOW);
+    if (overloadTripped && fabs(currentLoadG) < MAX_SAFE_LOAD_G) {
+      overloadTripped = false;
+    }
+    uiDirty = true;
+    lastMqttPublishMs = 0;
+  } else if (msg.indexOf("\"mute\"") >= 0 || msg == "mute") {
+    alarmMuted = true;
+    digitalWrite(BUZZER_PIN, LOW);
+  } else if (msg.indexOf("\"unmute\"") >= 0 || msg == "unmute") {
+    alarmMuted = false;
   } else if (msg.indexOf("\"toggle\"") >= 0 || msg == "toggle") {
     webStartToggleReq = true;
   } else if (msg.indexOf("\"return\"") >= 0 || msg == "return") {
@@ -526,6 +554,13 @@ void setup() {
   digitalWrite(DIR_PIN, PUSH_DIR_HIGH ? HIGH : LOW);
   digitalWrite(EN_PIN,  HIGH);
 
+  pinMode(GREEN_LED_PIN, OUTPUT);
+  pinMode(RED_LED_PIN,   OUTPUT);
+  pinMode(BUZZER_PIN,    OUTPUT);
+  digitalWrite(GREEN_LED_PIN, HIGH);
+  digitalWrite(RED_LED_PIN,   LOW);
+  digitalWrite(BUZZER_PIN,    LOW);
+
   // TFT
   fspi.begin(TFT_SCK, TFT_MISO, TFT_MOSI, TFT_CS);
   tft.begin(4000000);
@@ -584,9 +619,38 @@ void setup() {
 }
 
 // ============================================================
+//  HARDWARE ALARM (GREEN/RED BULBS + BUZZER)
+// ============================================================
+void updateAlarmHardware(bool forceNow = false) {
+  unsigned long nowMs = millis();
+  if (!forceNow && (nowMs - lastAlarmCheckMs < 100)) return;
+  lastAlarmCheckMs = nowMs;
+
+  if (overloadTripped) {
+    digitalWrite(GREEN_LED_PIN, LOW);
+    digitalWrite(RED_LED_PIN,   HIGH);
+    if (alarmMuted) {
+      digitalWrite(BUZZER_PIN, LOW);
+      alarmPulseState = false;
+    } else if (nowMs - lastAlarmBlinkMs >= 350) {
+      lastAlarmBlinkMs = nowMs;
+      alarmPulseState  = !alarmPulseState;
+      digitalWrite(BUZZER_PIN, alarmPulseState ? HIGH : LOW);
+    }
+  } else {
+    digitalWrite(GREEN_LED_PIN, HIGH);
+    digitalWrite(RED_LED_PIN,   LOW);
+    digitalWrite(BUZZER_PIN,    LOW);
+    alarmPulseState = false;
+    alarmMuted      = false;
+  }
+}
+
+// ============================================================
 //  LOOP
 // ============================================================
 void loop() {
+  updateAlarmHardware();
   // ── Web & MQTT requests (every 10 ms, non-blocking) ──
   if (millis() - lastWebMillis >= 10) {
     lastWebMillis = millis();
@@ -631,13 +695,16 @@ void loop() {
         currentLoadG = newLoad;
         if (!isRunning) uiDirty = true;
       }
-      // Overload protection
-      if (isRunning && fabs(currentLoadG) >= MAX_SAFE_LOAD_G) {
+      // Overload protection (>= 20.0 N / 2039 g)
+      if (!overloadTripped && fabs(currentLoadG) >= MAX_SAFE_LOAD_G) {
         overloadTripped = true;
+        alarmMuted      = false;
         isRunning       = false;
         digitalWrite(EN_PIN, HIGH);
-        Serial.printf("OVERLOAD at %.1f g\n", currentLoadG);
+        updateAlarmHardware(true);
+        Serial.printf("EMERGENCY OVERLOAD at %.1f g — Pump stopped!\n", currentLoadG);
         uiDirty = true;
+        lastMqttPublishMs = 0; // push OVERLOAD telemetry immediately
       }
     }
   }
