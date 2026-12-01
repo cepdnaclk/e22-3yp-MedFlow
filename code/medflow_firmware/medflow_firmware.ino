@@ -7,6 +7,7 @@
 
 #include <WiFi.h>
 #include <WebServer.h>
+#include <PubSubClient.h>
 #include <SPI.h>
 #include <math.h>
 #include <Adafruit_GFX.h>
@@ -16,12 +17,21 @@
 #include "web_assets.h"   // ← embedded dashboard HTML (PROGMEM)
 
 // ==========================================
-// WiFi Credentials
+// WiFi & Mosquitto MQTT Credentials
 // ==========================================
-const char* ssid     = "Hasara";
-const char* password = "hasara123";
+const char* ssid        = "Galaxy A34 5G 5783";
+const char* password    = "sajith123";
+
+// Unique ID for each ESP32 pump ("pump-01", "pump-02", etc.)
+const char* PUMP_ID     = "pump-01";
+// IP address of the PC/server running Mosquitto broker
+
+const char* MQTT_BROKER = "10.103.93.60";
+const int   MQTT_PORT   = 1883;
 
 WebServer server(80);
+WiFiClient espClient;
+PubSubClient mqttClient(espClient);
 
 // ── ILI9341 Display Pins ──────────────────────────────────────────────
 #define TFT_DC     9
@@ -107,6 +117,8 @@ unsigned long lastUiMillis   = 0;
 unsigned long lastLoadMillis = 0;
 unsigned long lastBtnMillis  = 0;
 unsigned long lastWebMillis  = 0;
+unsigned long lastMqttReconnectMs = 0;
+unsigned long lastMqttPublishMs   = 0;
 
 // ============================================================
 //  KINEMATICS HELPERS
@@ -268,6 +280,7 @@ void runFastReturnToInitial() {
 
     if (stepsFromStart % 1000 == 0) {
       server.handleClient();
+      if (mqttClient.connected()) mqttClient.loop();
       char k = keypad.getKey();
       if (k == 'A' || webAbortRequested) {
         aborted           = true;
@@ -301,8 +314,8 @@ void handleRoot() {
   server.send_P(200, "text/html", INDEX_HTML);
 }
 
-// ── Telemetry JSON: polled by dashboard every 1 s ────────────────────
-void handleTelemetry() {
+// ── Shared Telemetry JSON Builder ────────────────────────────────────
+void buildTelemetryJson(char* buf, size_t len) {
   const char* stateStr;
   if (overloadTripped)         stateStr = "OVERLOAD";
   else if (strokeLimitReached) stateStr = "MAX LIMIT";
@@ -312,24 +325,105 @@ void handleTelemetry() {
 
   float posCm = ((float)stepsFromStart / getStepsPerMm()) / 10.0f;
 
-  char buf[256];
-  snprintf(buf, sizeof(buf),
+  snprintf(buf, len,
     "{"
+      "\"pump_id\":\"%s\","
       "\"state\":\"%s\","
       "\"flow_ml_min\":%.2f,"
       "\"delivered_ml\":%.3f,"
       "\"pos_cm\":%.3f,"
       "\"load_g\":%.1f"
     "}",
+    PUMP_ID,
     stateStr,
     isRunning ? targetFlowMlPerMin : 0.0f,
     deliveredMl,
     posCm,
     currentLoadG
   );
+}
+
+// ── Telemetry JSON: polled by local dashboard every 1 s ──────────────
+void handleTelemetry() {
+  char buf[256];
+  buildTelemetryJson(buf, sizeof(buf));
 
   server.sendHeader("Access-Control-Allow-Origin", "*");
   server.send(200, "application/json", buf);
+}
+
+// ============================================================
+//  MOSQUITTO MQTT HANDLERS
+// ============================================================
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  String msg;
+  msg.reserve(length + 1);
+  for (unsigned int i = 0; i < length; i++) {
+    msg += (char)payload[i];
+  }
+  msg.trim();
+  Serial.printf("MQTT [%s]: %s\n", topic, msg.c_str());
+
+  if (msg.indexOf("\"stop\"") >= 0 || msg == "stop") {
+    webAbortRequested = true;
+    if (isRunning) {
+      isRunning = false;
+      digitalWrite(EN_PIN, HIGH);
+      uiDirty = true;
+    }
+  } else if (msg.indexOf("\"toggle\"") >= 0 || msg == "toggle") {
+    webStartToggleReq = true;
+  } else if (msg.indexOf("\"return\"") >= 0 || msg == "return") {
+    webReturnRequested = true;
+  } else if (msg.indexOf("\"tare\"") >= 0 || msg == "tare") {
+    if (!isRunning) webTareRequested = true;
+  } else if (msg.indexOf("\"setflow\"") >= 0 || msg.startsWith("setflow:")) {
+    float val = 0.0f;
+    int valIdx = msg.indexOf("\"val\"");
+    if (valIdx >= 0) {
+      int colon = msg.indexOf(':', valIdx);
+      if (colon >= 0) val = msg.substring(colon + 1).toFloat();
+    } else if (msg.startsWith("setflow:")) {
+      val = msg.substring(8).toFloat();
+    }
+    if (val > 0.0f && val <= 200.0f) {
+      targetFlowMlPerMin = val;
+      recalculateForwardTiming();
+      if (!isRunning) uiDirty = true;
+    }
+  }
+}
+
+void ensureMqttConnected() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  if (mqttClient.connected()) return;
+  if (millis() - lastMqttReconnectMs < 5000) return;
+  lastMqttReconnectMs = millis();
+
+  String statusTopic = String("medflow/") + PUMP_ID + "/status";
+  String cmdTopic    = String("medflow/") + PUMP_ID + "/cmd";
+  String clientId    = String("MedFlow-") + PUMP_ID + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+
+  // Connect with Last Will & Testament so dashboard sees "offline" if pump disconnects
+  if (mqttClient.connect(clientId.c_str(), nullptr, nullptr, statusTopic.c_str(), 1, true, "offline")) {
+    Serial.println("MQTT connected to Mosquitto");
+    mqttClient.publish(statusTopic.c_str(), "online", true);
+    mqttClient.subscribe(cmdTopic.c_str());
+    mqttClient.subscribe("medflow/all/cmd");
+  } else {
+    Serial.printf("MQTT connect failed, rc=%d\n", mqttClient.state());
+  }
+}
+
+void publishMqttTelemetry() {
+  if (!mqttClient.connected()) return;
+  if (millis() - lastMqttPublishMs < 1000) return;
+  lastMqttPublishMs = millis();
+
+  char buf[256];
+  buildTelemetryJson(buf, sizeof(buf));
+  String telTopic = String("medflow/") + PUMP_ID + "/telemetry";
+  mqttClient.publish(telTopic.c_str(), buf);
 }
 
 // ── Set flow rate: /setflow?val=10.5 ─────────────────────────────────
@@ -472,6 +566,11 @@ void setup() {
   server.begin();
   Serial.println("HTTP server started");
 
+  // Mosquitto MQTT
+  mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
+  mqttClient.setCallback(mqttCallback);
+  ensureMqttConnected();
+
   // Load cell
   updateUI("TARING LOAD CELL...", ILI9341_YELLOW);
   scale.begin(HX711_DT, HX711_SCK);
@@ -488,11 +587,16 @@ void setup() {
 //  LOOP
 // ============================================================
 void loop() {
-  // ── Web requests (every 10 ms, non-blocking) ──
+  // ── Web & MQTT requests (every 10 ms, non-blocking) ──
   if (millis() - lastWebMillis >= 10) {
     lastWebMillis = millis();
     server.handleClient();
+    ensureMqttConnected();
+    if (mqttClient.connected()) {
+      mqttClient.loop();
+    }
   }
+  publishMqttTelemetry();
 
   // ── Process web command flags ──
   if (webStartToggleReq) {
