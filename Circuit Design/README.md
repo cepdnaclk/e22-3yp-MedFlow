@@ -4,12 +4,6 @@ This is the hardware-design landing page for the MedFlow smart syringe infusion
 pump prototype. It summarizes the firmware pin assignments and documents where
 the circuit diagrams, wiring notes, and component information belong.
 
-> [!CAUTION]
-> **Educational prototype only.** This project is not a medical device and is
-> not approved for clinical use. It must never be connected to or used on a
-> person or animal. Hardware testing must use water only and be performed by
-> people familiar with safe electronics practices.
-
 ## Design status
 
 The firmware pin map is available, but this folder does not yet contain a
