@@ -4,6 +4,13 @@ This is the hardware-design landing page for the MedFlow smart syringe infusion
 pump prototype. It summarizes the firmware pin assignments and documents where
 the circuit diagrams, wiring notes, and component information belong.
 
+## Contributors
+
+- [H.M.Liyanage](https://www.thecn.com/HL990)
+- [S.A.T.Inuwara](https://www.thecn.com/TI218)
+- [R.M.M.S.Kumara](https://www.thecn.com/SK2527)
+- [A.W.H.Panchani](https://www.thecn.com/HW688)
+
 ## Design status
 
 The firmware pin map is available, but this folder does not yet contain a
