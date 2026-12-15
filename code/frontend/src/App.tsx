@@ -1,60 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { TelemetryPacket, PumpState } from './types/telemetry';
+import React, { useState } from 'react';
+import { TelemetryPacket } from './types/telemetry';
 import { 
   Activity, 
   AlertTriangle, 
   Play, 
   Pause, 
   RotateCcw, 
-  Wifi, 
   Scale, 
-  Gauge, 
-  CheckCircle2 
+  Gauge
 } from 'lucide-react';
 
 export default function App() {
-  const [device, setDevice] = useState<TelemetryPacket>({
+  const device: TelemetryPacket = {
     device_id: 'PUMP-S3-001',
-    state: 'INFUSING',
+    state: 'IDLE',
     steps: 12450,
     flow_rate_ml_h: 25.0,
     distance_mm: 36.5,
     force_grams: 480.0,
     limit_switches: { home: false, end: false },
     wifi_rssi: -62
-  });
-
-  const [connected, setConnected] = useState(false);
+  };
+  const [demoResult, setDemoResult] = useState<string | null>(null);
   const OCCLUSION_LIMIT = 1800; // Grams threshold
 
-  useEffect(() => {
-    // Connect to WebSocket gateway
-    const ws = new WebSocket(`ws://${window.location.hostname}:8000/ws/pumps/PUMP-S3-001`);
-    
-    ws.onopen = () => setConnected(true);
-    ws.onclose = () => setConnected(false);
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setDevice((prev) => ({ ...prev, ...data }));
-      } catch (err) {
-        console.error('Error parsing WS message:', err);
-      }
-    };
-
-    return () => ws.close();
-  }, []);
-
-  const sendCommand = async (cmd: string) => {
-    try {
-      await fetch(`http://${window.location.hostname}:8000/api/devices/PUMP-S3-001/command`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command: cmd, issued_by: 'Dashboard UI' })
-      });
-    } catch (err) {
-      console.error('Failed to send command:', err);
-    }
+  const showDemoResult = (action: string) => {
+    setDemoResult(`Demo only: ${action} was not sent to a pump.`);
   };
 
   const isAlarm = device.state.startsWith('ALARM');
@@ -67,23 +38,23 @@ export default function App() {
           <Activity className="w-8 h-8 text-cyan-400" />
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Smart Infusion Telemetry Station</h1>
-            <p className="text-xs text-slate-400">ESP32-S3 Medical IoT Gateway</p>
+            <p className="text-xs text-slate-400">Sample telemetry · local demo only</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-xs">
-            <span className={`w-2.5 h-2.5 rounded-full ${connected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'}`} />
-            {connected ? 'Cloud WS Connected' : 'Connecting to Gateway...'}
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Wifi className="w-4 h-4 text-cyan-400" />
-            {device.wifi_rssi ? `${device.wifi_rssi} dBm` : 'N/A'}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-950 border border-amber-700 text-xs text-amber-200">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+            DEMO ONLY · NO DEVICE CONNECTED
           </div>
         </div>
       </header>
 
       {/* Main Container */}
       <main className="max-w-6xl mx-auto py-6 space-y-6">
+        <div className="p-4 rounded-xl bg-amber-950/60 border border-amber-700 text-amber-100 text-sm">
+          This dashboard displays sample readings. Controls below are local demonstrations and do not operate a pump.
+        </div>
+
         {/* Critical Alarm Banner */}
         {isAlarm && (
           <div className="p-4 rounded-xl bg-rose-950/80 border border-rose-600 flex items-center justify-between animate-bounce">
@@ -95,7 +66,7 @@ export default function App() {
               </div>
             </div>
             <button 
-              onClick={() => sendCommand('PAUSE')}
+              onClick={() => showDemoResult('Acknowledge & Clear')}
               className="px-4 py-2 bg-rose-600 hover:bg-rose-700 font-medium rounded-lg text-xs"
             >
               Acknowledge & Clear
@@ -161,11 +132,11 @@ export default function App() {
         {/* Remote Command Bar */}
         <div className="p-6 bg-slate-900/90 rounded-xl border border-slate-800">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">
-            Remote Operations Panel
+            Demo Controls
           </h2>
           <div className="flex flex-wrap gap-4">
             <button
-              onClick={() => sendCommand('INFUSE')}
+              onClick={() => showDemoResult('Start Infusion')}
               disabled={isAlarm}
               className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition"
             >
@@ -173,14 +144,14 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => sendCommand('PAUSE')}
+              onClick={() => showDemoResult('Pause Motion')}
               className="flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg font-medium text-sm transition"
             >
               <Pause className="w-4 h-4" /> Pause Motion
             </button>
 
             <button
-              onClick={() => sendCommand('RETRACT')}
+              onClick={() => showDemoResult('Retract Syringe Plunger')}
               disabled={isAlarm}
               className="flex items-center gap-2 px-5 py-2.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition"
             >
@@ -188,12 +159,15 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => sendCommand('TARE_SCALE')}
+              onClick={() => showDemoResult('Tare HX711 Load Cell')}
               className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg font-medium text-sm transition"
             >
               <Scale className="w-4 h-4" /> Tare HX711 Load Cell
             </button>
           </div>
+          <p role="status" aria-live="polite" className="mt-4 min-h-5 text-sm text-amber-300">
+            {demoResult}
+          </p>
         </div>
       </main>
     </div>
