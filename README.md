@@ -30,8 +30,9 @@
 8. [Repository Structure](#8-repository-structure)
 9. [Calibration & Testing Protocol](#9-calibration--testing-protocol)
 10. [Medical Safety & Experimental Disclaimer](#10-medical-safety--experimental-disclaimer)
-11. [Contributing](#11-contributing)
-12. [License](#12-license)
+11. [Contributors](#contributors)
+12. [Contributing](#12-contributing)
+13. [License](#13-license)
 
 ---
 
@@ -603,7 +604,14 @@ This project is built and operated exclusively under the following constraints:
 
 ---
 
-## 11. Contributing
+## Contributors
+
+- [H.M.Liyanage](https://www.thecn.com/HL990)
+- [S.A.T.Inuwara](https://www.thecn.com/TI218)
+- [R.M.M.S.Kumara](https://www.thecn.com/SK2527)
+- [A.W.H.Panchani](https://www.thecn.com/HW688)
+
+## 12. Contributing
 
 This is a closed academic project for CO3060 (2026). External pull requests are not accepted during the assessment period.
 
@@ -617,7 +625,7 @@ After final submission the repository will be made public under MIT license for 
 
 ---
 
-## 12. License
+## 13. License
 
 ```
 MIT License
