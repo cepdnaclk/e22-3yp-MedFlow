@@ -16,7 +16,7 @@ A complete end-to-end IoT platform for remote monitoring and control of the **ES
    - **FastAPI (Python)**: REST endpoints + WebSocket streaming server bridging MQTT to connected web dashboards.
 
 3. **Frontend Dashboard (React + TypeScript + Tailwind)**
-   - Read-only dashboard for telemetry readings, warnings, and reported outputs. It has no pump controls.
+   - MQTT-connected dashboard for pump fleet status, telemetry, warnings, and reported outputs. Dashboard and Event Log views share one browser tab. The only pump command is a confirmed Emergency Stop for the selected online pump; it publishes `{"action":"stop"}` to `medflow/<pump_id>/cmd`. The UI confirms broker publication, not that the pump physically stopped, so verify its reported state.
 
 ---
 
@@ -60,5 +60,5 @@ cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173` in your browser. The dashboard displays sample readings, warnings, and reported outputs; it does not provide pump controls.
+Open `http://localhost:5173` in your browser. The dashboard connects to the MQTT WebSocket broker at `ws://localhost:9001` (or the current host on port `9001`) and subscribes to pump telemetry. Emergency Stop is enabled only when the selected pump and broker are online, and requires confirmation before publishing.
 

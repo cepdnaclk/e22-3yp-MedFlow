@@ -1,148 +1,566 @@
-import React from 'react';
-import { TelemetryPacket } from './types/telemetry';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import mqtt from 'mqtt';
 import {
   Activity,
   AlertTriangle,
-  Gauge
+  Battery,
+  Gauge,
+  Menu,
+  Syringe,
+  X,
 } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip } from 'recharts';
+
+type View = 'dashboard' | 'events';
+type EventLevel = 'info' | 'warning' | 'critical';
+
+interface Telemetry {
+  pump_id?: string;
+  state: string;
+  flow_ml_min: number;
+  delivered_ml: number;
+  pos_cm: number;
+  load_g: number;
+  battery_mv?: number;
+}
+
+interface Pump {
+  id: string;
+  status: 'online' | 'offline';
+  telemetry: Telemetry | null;
+  history: Array<{ time: string; force: number }>;
+  lastState: string;
+}
+
+interface DashboardEvent {
+  id: number;
+  time: string;
+  level: EventLevel;
+  message: string;
+}
+
+const OCCLUSION_LIMIT_G = 4000;
+const GRAMS_TO_NEWTONS = 9.81 / 1000;
+const OCCLUSION_LIMIT_N = OCCLUSION_LIMIT_G * GRAMS_TO_NEWTONS;
+const MAX_STROKE_CM = 10.5;
+const MAX_CHART_POINTS = 60;
+
+function finiteNumber(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function parseTelemetry(payload: string): Telemetry {
+  const value: unknown = JSON.parse(payload);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Telemetry payload must be a JSON object.');
+  }
+
+  const data = value as Record<string, unknown>;
+  if (typeof data.state !== 'string') {
+    throw new Error('Telemetry payload is missing a pump state.');
+  }
+
+  return {
+    pump_id: typeof data.pump_id === 'string' ? data.pump_id : undefined,
+    state: data.state,
+    flow_ml_min: finiteNumber(data.flow_ml_min),
+    delivered_ml: finiteNumber(data.delivered_ml),
+    pos_cm: finiteNumber(data.pos_cm),
+    load_g: finiteNumber(data.load_g),
+    battery_mv: data.battery_mv === undefined ? undefined : finiteNumber(data.battery_mv),
+  };
+}
+
+function displayState(state: string | undefined): string {
+  if (!state) return 'WAITING';
+  return state;
+}
+
+function getStateEvent(state: string, pumpId: string): { level: EventLevel; message: string } | null {
+  if (state === 'OVERLOAD') return { level: 'critical', message: `${pumpId}: Critical overload reported; motor stopped.` };
+  if (state === 'MAX LIMIT') return { level: 'critical', message: `${pumpId}: End-of-travel limit reached.` };
+  if (state === 'PUSHING') return { level: 'info', message: `${pumpId}: Infusion active.` };
+  if (state === 'PAUSED') return { level: 'warning', message: `${pumpId}: Infusion paused.` };
+  if (state === 'READY') return { level: 'info', message: `${pumpId}: Pump ready.` };
+  return { level: 'warning', message: `${pumpId}: State changed to ${state}.` };
+}
 
 export default function App() {
-  const device: TelemetryPacket = {
-    device_id: 'PUMP-S3-001',
-    state: 'IDLE',
-    steps: 12450,
-    flow_rate_ml_h: 25.0,
-    distance_mm: 36.5,
-    force_grams: 480.0,
-    limit_switches: { home: false, end: false },
-    wifi_rssi: -62
-  };
-  const OCCLUSION_LIMIT = 1800; // Grams threshold
+  const [view, setView] = useState<View>('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [pumps, setPumps] = useState<Record<string, Pump>>({});
+  const [selectedPumpId, setSelectedPumpId] = useState<string | null>(null);
+  const [manualPumpId, setManualPumpId] = useState('');
+  const [events, setEvents] = useState<DashboardEvent[]>([]);
+  const [now, setNow] = useState(() => new Date());
+  const [pendingStopPumpId, setPendingStopPumpId] = useState<string | null>(null);
+  const pumpsRef = useRef<Record<string, Pump>>({});
+  const clientRef = useRef<ReturnType<typeof mqtt.connect> | null>(null);
+  const stopDialogRef = useRef<HTMLDialogElement | null>(null);
 
-  const isAlarm = device.state.startsWith('ALARM');
-  const isForceWarning = device.force_grams >= OCCLUSION_LIMIT * 0.8;
+  const addEvent = (level: EventLevel, message: string) => {
+    setEvents((current) => [
+      { id: Date.now() + Math.random(), time: new Date().toLocaleTimeString('en-GB'), level, message },
+      ...current,
+    ].slice(0, 100));
+  };
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const savedBroker = window.localStorage.getItem('medflow_broker_ws');
+    const brokerHost = window.location.hostname || 'localhost';
+    const brokerUrl = savedBroker || `ws://${brokerHost}:9001`;
+    const client = mqtt.connect(brokerUrl, {
+      clientId: `medflow-frontend-${Math.random().toString(16).slice(2, 8)}`,
+      reconnectPeriod: 3000,
+      connectTimeout: 5000,
+      queueQoSZero: false,
+    });
+    clientRef.current = client;
+
+    client.on('connect', () => {
+      setConnected(true);
+      addEvent('info', `Connected to Mosquitto (${brokerUrl}).`);
+      client.subscribe(['medflow/+/telemetry', 'medflow/+/status'], (error) => {
+        if (error) addEvent('warning', `MQTT subscription failed: ${error.message}`);
+      });
+    });
+
+    client.on('reconnect', () => setConnected(false));
+    client.on('offline', () => {
+      setConnected(false);
+      addEvent('warning', 'Mosquitto broker is offline; reconnecting.');
+    });
+    client.on('close', () => setConnected(false));
+    client.on('error', (error) => addEvent('warning', `MQTT error: ${error.message}`));
+
+    client.on('message', (topic, payload) => {
+      const [root, pumpId, kind] = topic.split('/');
+      if (root !== 'medflow' || !pumpId || !kind) return;
+
+      if (kind === 'status') {
+        const status = payload.toString().trim() === 'online' ? 'online' : 'offline';
+        const previous = pumpsRef.current[pumpId];
+        if (!previous || previous.status !== status) {
+          addEvent(status === 'online' ? 'info' : 'warning', `${pumpId} is ${status}.`);
+        }
+        pumpsRef.current = {
+          ...pumpsRef.current,
+          [pumpId]: previous
+            ? { ...previous, status }
+            : { id: pumpId, status, telemetry: null, history: [], lastState: '' },
+        };
+        setPumps(pumpsRef.current);
+        setSelectedPumpId((current) => current ?? pumpId);
+        return;
+      }
+
+      if (kind !== 'telemetry') return;
+
+      try {
+        const telemetry = parseTelemetry(payload.toString());
+        const previous = pumpsRef.current[pumpId];
+        const history = [
+          ...(previous?.history ?? []),
+          {
+            time: new Date().toLocaleTimeString('en-GB'),
+            force: Number((telemetry.load_g * GRAMS_TO_NEWTONS).toFixed(3)),
+          },
+        ].slice(-MAX_CHART_POINTS);
+
+        if (previous?.lastState !== telemetry.state) {
+          const stateEvent = getStateEvent(telemetry.state, pumpId);
+          if (stateEvent) addEvent(stateEvent.level, stateEvent.message);
+        }
+
+        pumpsRef.current = {
+          ...pumpsRef.current,
+          [pumpId]: { id: pumpId, status: 'online', telemetry, history, lastState: telemetry.state },
+        };
+        setPumps(pumpsRef.current);
+        setSelectedPumpId((current) => current ?? pumpId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown telemetry parsing error.';
+        addEvent('warning', `${pumpId}: Invalid telemetry (${message})`);
+      }
+    });
+
+    return () => {
+      clientRef.current = null;
+      client.end(true);
+    };
+  }, []);
+
+  useEffect(() => {
+    const dialog = stopDialogRef.current;
+    if (pendingStopPumpId) {
+      if (dialog && !dialog.open) dialog.showModal();
+    } else if (dialog?.open) {
+      dialog.close();
+    }
+  }, [pendingStopPumpId]);
+
+  const selectedPump = selectedPumpId ? pumps[selectedPumpId] : undefined;
+  const telemetry = selectedPump?.telemetry;
+  const pumpIds = useMemo(() => Object.keys(pumps).sort(), [pumps]);
+  const state = telemetry?.state ?? 'READY';
+  const forceN = telemetry ? telemetry.load_g * GRAMS_TO_NEWTONS : null;
+  const delivered = telemetry?.delivered_ml ?? 0;
+  const position = telemetry?.pos_cm ?? 0;
+  const flow = telemetry?.flow_ml_min ?? 0;
+  const isAlarm = state === 'OVERLOAD' || state === 'MAX LIMIT';
+  const isWarning = state === 'PAUSED';
+  const battery = telemetry?.battery_mv;
+  const chartData = selectedPump?.history ?? [];
+  const canEmergencyStop = connected && selectedPump?.status === 'online';
+
+  const selectView = (nextView: View) => {
+    setView(nextView);
+    setSidebarOpen(false);
+  };
+
+  const addManualPump = () => {
+    const id = manualPumpId.trim();
+    if (!id) return;
+    if (!pumpsRef.current[id]) {
+      pumpsRef.current = {
+        ...pumpsRef.current,
+        [id]: { id, status: 'offline', telemetry: null, history: [], lastState: '' },
+      };
+      setPumps(pumpsRef.current);
+    }
+    setSelectedPumpId(id);
+    setManualPumpId('');
+  };
+
+  const requestEmergencyStop = () => {
+    if (!selectedPumpId || selectedPump?.status !== 'online') {
+      addEvent('warning', 'Select an online pump before requesting an emergency stop.');
+      return;
+    }
+    if (!connected || !clientRef.current?.connected) {
+      addEvent('warning', 'Emergency stop unavailable: MQTT is disconnected.');
+      return;
+    }
+    setPendingStopPumpId(selectedPumpId);
+  };
+
+  const confirmEmergencyStop = () => {
+    const pumpId = pendingStopPumpId;
+    const client = clientRef.current;
+    if (!pumpId) return;
+
+    if (!connected || !client?.connected || pumpsRef.current[pumpId]?.status !== 'online') {
+      addEvent('critical', `${pumpId}: Emergency stop was not sent because the pump or MQTT connection is unavailable.`);
+      setPendingStopPumpId(null);
+      return;
+    }
+
+    client.publish(`medflow/${pumpId}/cmd`, JSON.stringify({ action: 'stop' }), { qos: 0 }, (error) => {
+      if (error) {
+        addEvent('critical', `${pumpId}: Emergency stop command failed to publish (${error.message}).`);
+        return;
+      }
+      addEvent('critical', `${pumpId}: Emergency stop command published. Verify the pump reports stopped.`);
+    });
+    setPendingStopPumpId(null);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 font-sans">
-      {/* Top Header */}
-      <header className="max-w-6xl mx-auto flex items-center justify-between pb-6 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <Activity className="w-8 h-8 text-cyan-400" />
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Smart Infusion Telemetry Station</h1>
-            <p className="text-xs text-slate-400">Sample telemetry · local demo only</p>
-          </div>
+    <div className="medflow-app">
+      <header className="topbar">
+        <div className="topbar-brand">
+          <button
+            className="sidebar-toggle"
+            type="button"
+            aria-label={sidebarOpen ? 'Close dashboard navigation' : 'Open dashboard navigation'}
+            aria-expanded={sidebarOpen}
+            aria-controls="dashboardSidebar"
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            <Menu size={20} />
+          </button>
+            <span className={`pulse-dot ${connected ? 'online' : 'offline'}`} aria-hidden="true" />
+          <span className="brand-name">MedFlow</span>
+            <span className="brand-subtitle">{view === 'events' ? 'Event Log' : 'Multi-Pump MQTT Control'}</span>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-950 border border-amber-700 text-xs text-amber-200">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-            DEMO ONLY · NO DEVICE CONNECTED
-          </div>
+        <div className="topbar-right">
+          <span className="selected-pump">Selected: <b>{selectedPumpId ?? 'none'}</b></span>
+          <span className="clock-display">{now.toLocaleTimeString('en-GB')}</span>
+          <span className={`connection-badge ${connected ? 'online' : 'offline'}`} title={connected ? 'Connected to Mosquitto' : 'Disconnected from Mosquitto'}>
+            <span className="connection-dot" />
+            {connected ? 'MQTT LIVE' : 'OFFLINE'}
+          </span>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-6xl mx-auto py-6 space-y-6">
-        <div className="p-4 rounded-xl bg-amber-950/60 border border-amber-700 text-amber-100 text-sm">
-          Sample telemetry · read-only monitoring · no pump controls
+      <div
+        className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
+        aria-hidden="true"
+        onClick={() => setSidebarOpen(false)}
+      />
+      <aside
+        id="dashboardSidebar"
+        className={`sidebar ${sidebarOpen ? 'open' : ''}`}
+        aria-label="Dashboard navigation"
+        aria-hidden={!sidebarOpen}
+      >
+        <div className="sidebar-heading">
+          <span>Navigation</span>
+          <button className="sidebar-close" type="button" aria-label="Close dashboard navigation" onClick={() => setSidebarOpen(false)}>
+            <X size={20} />
+          </button>
         </div>
+        <nav className="sidebar-nav" aria-label="Dashboard sections">
+          <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => selectView('dashboard')}>Dashboard</button>
+          <button className={view === 'events' ? 'active' : ''} type="button" onClick={() => selectView('events')}>Event log</button>
+        </nav>
+      </aside>
 
-        <section
-          aria-labelledby="warnings-heading"
-          className={`p-4 rounded-xl border ${
-            isAlarm || isForceWarning
-              ? 'bg-rose-950/80 border-rose-600 text-rose-200'
-              : 'bg-slate-900/90 border-slate-800 text-slate-300'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <AlertTriangle className={`w-5 h-5 ${isAlarm || isForceWarning ? 'text-rose-400' : 'text-slate-500'}`} />
-            <div>
-              <h2 id="warnings-heading" className="text-sm font-semibold">Warnings</h2>
-              <p role="status" className="text-sm">
-                {isAlarm
-                  ? `Safety alarm active: ${device.state}`
-                  : isForceWarning
-                    ? 'Occlusion force is approaching the configured limit.'
-                    : 'No active warnings.'}
-              </p>
-            </div>
-          </div>
+      {view === 'dashboard' && (isAlarm || isWarning || (forceN !== null && forceN >= OCCLUSION_LIMIT_N * 0.8)) && (
+        <section className={`alarm-banner ${isAlarm ? 'critical' : 'warning'}`} role="alert">
+          <AlertTriangle size={20} />
+          <span>
+            {isAlarm
+              ? `${selectedPumpId ?? 'Pump'} — ${state === 'OVERLOAD' ? 'CRITICAL OVERLOAD — motor stopped' : 'END OF TRAVEL — 10.5 cm limit reached'}`
+              : isWarning
+                ? `${selectedPumpId ?? 'Pump'} — infusion paused`
+                : `${selectedPumpId ?? 'Pump'} — load approaching the occlusion limit`}
+          </span>
         </section>
+      )}
 
-        <section aria-label="Readings and outputs" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* State Card */}
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">Pump State</span>
-            <div className="mt-2 flex items-center justify-between">
-              <span className={`text-xl font-bold ${isAlarm ? 'text-rose-400' : 'text-emerald-400'}`}>
-                {device.state}
-              </span>
-              <Activity className="w-5 h-5 text-slate-500" />
+      {view === 'dashboard' ? (
+        <main className="page">
+          <section className="fleet-bar" aria-label="Pump fleet">
+            <div className="fleet-list">
+              {pumpIds.length === 0 ? (
+                <span className="fleet-empty">Waiting for pumps on <code>medflow/+/telemetry</code>…</span>
+              ) : pumpIds.map((pumpId) => {
+                const pump = pumps[pumpId];
+                return (
+                  <button
+                    className={`pump-pill ${pumpId === selectedPumpId ? 'active' : ''}`}
+                    key={pumpId}
+                    type="button"
+                    onClick={() => setSelectedPumpId(pumpId)}
+                  >
+                    <span className={`pump-dot ${pump.status}`} />
+                    <b>{pumpId}</b>
+                    <span className={`pump-state ${pump.telemetry?.state ?? 'WAIT'}`}>{displayState(pump.telemetry?.state)}</span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Flow Rate */}
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">Flow Rate Output</span>
-            <div className="mt-2 text-2xl font-mono font-bold text-emerald-400">
-              {device.flow_rate_ml_h?.toFixed(1) ?? 'N/A'}
-              <span className="text-xs font-normal text-slate-400 ml-1">mL/h</span>
-            </div>
-          </div>
-
-          {/* Occlusion Pressure Card */}
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">Occlusion Force</span>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className={`text-2xl font-mono font-bold ${device.force_grams >= OCCLUSION_LIMIT ? 'text-rose-400' : 'text-cyan-400'}`}>
-                {device.force_grams.toFixed(0)} <span className="text-xs font-normal text-slate-400">g</span>
-              </span>
-              <span className="text-[10px] text-slate-500">Max: {OCCLUSION_LIMIT}g</span>
-            </div>
-            {/* Pressure Bar */}
-            <div className="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
-              <div 
-                className={`h-full ${device.force_grams > OCCLUSION_LIMIT * 0.8 ? 'bg-rose-500' : 'bg-cyan-500'}`}
-                style={{ width: `${Math.min(100, (device.force_grams / OCCLUSION_LIMIT) * 100)}%` }}
+            <form className="pump-picker" onSubmit={(event) => { event.preventDefault(); addManualPump(); }}>
+              <input
+                aria-label="Pump ID"
+                placeholder="pump-01"
+                value={manualPumpId}
+                onChange={(event) => setManualPumpId(event.target.value)}
               />
-            </div>
-          </div>
+              <button type="submit">Select Pump</button>
+            </form>
+          </section>
 
-          {/* Plunger Distance Card */}
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">Plunger Travel (ToF)</span>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-2xl font-mono font-bold text-amber-400">
-                {device.distance_mm >= 0 ? device.distance_mm.toFixed(1) : 'OOR'}{' '}
-                <span className="text-xs font-normal text-slate-400">mm</span>
-              </span>
-              <Gauge className="w-5 h-5 text-slate-500" />
-            </div>
-          </div>
+          <section className="kpi-grid" aria-label="Pump readings">
+            <article className="card kpi-card">
+              <div className="card-title">Pump State</div>
+              <div className={`kpi-value state-${stateClass(state)}`}>{displayState(state)}</div>
+              <div className="kpi-sub">{selectedPumpId ? `${selectedPumpId} · 50 mL Syringe` : '50 mL Syringe'}</div>
+            </article>
+            <article className="card kpi-card">
+              <div className="card-title">Flow Rate</div>
+              <div className="kpi-value">{flow.toFixed(1)}</div>
+              <div className="kpi-unit">mL / min</div>
+            </article>
+            <article className="card kpi-card">
+              <div className="card-title">Volume Delivered</div>
+              <div className="volume-reading">
+                <div>
+                  <div className="kpi-value">{delivered.toFixed(2)}</div>
+                  <div className="kpi-unit">mL</div>
+                  <div className="kpi-sub">of 50 mL total</div>
+                </div>
+                <div className="volume-ring" role="img" aria-label={`${Math.round(Math.min(delivered / 50, 1) * 100)} percent delivered`}>
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <circle className="ring-track" cx="50" cy="50" r="45" />
+                    <circle className="ring-progress" cx="50" cy="50" r="45" style={{ strokeDashoffset: 283 * (1 - Math.min(delivered / 50, 1)) }} />
+                  </svg>
+                  <span>{Math.round(Math.min(delivered / 50, 1) * 100)}%</span>
+                </div>
+              </div>
+            </article>
+            <article className="card kpi-card">
+              <div className="card-title">Plunger Position</div>
+              <div className="kpi-value">{position.toFixed(2)}</div>
+              <div className="kpi-unit">cm</div>
+              <div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(position / MAX_STROKE_CM, 1) * 100}%` }} /></div>
+              <div className="kpi-sub">of {MAX_STROKE_CM} cm</div>
+            </article>
+          </section>
 
-          {/* Total Steps */}
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">ISR Step Count</span>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-2xl font-mono font-bold text-purple-400">
-                {device.steps.toLocaleString()}
-              </span>
-              <span className="text-[10px] text-slate-500">1250 Hz</span>
-            </div>
-          </div>
+          <section className="main-grid">
+            <article className="card chart-card">
+              <div className="card-title">Load Cell — Live Waveform</div>
+              <div className="chart-series-legend" aria-label="Chart series">
+                <span><i className="chart-series-line" />Load Force (N)</span>
+                <span><i className="chart-series-limit" />Overload Limit</span>
+              </div>
+              <div className="chart-wrap">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{ top: 16, right: 12, bottom: 4, left: 0 }}>
+                    <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                    <XAxis
+                      dataKey="time"
+                      tick={{ fill: '#7187a2', fontSize: 11 }}
+                      axisLine={{ stroke: '#24364d' }}
+                      tickLine={false}
+                      interval="preserveStartEnd"
+                      minTickGap={18}
+                    />
+                    <YAxis domain={[0, 50]} tick={{ fill: '#7187a2', fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: 'Force (N)', angle: -90, position: 'insideLeft', fill: '#6b83a0', fontSize: 11 }} />
+                    <Tooltip
+                      labelFormatter={(time) => `Time: ${time}`}
+                      contentStyle={{ background: '#0e1929', borderColor: '#1e3048', color: '#e2eaf5' }}
+                    />
+                    <ReferenceLine y={OCCLUSION_LIMIT_N} stroke="#ef4444" strokeDasharray="6 4" />
+                    <Line type="monotone" dataKey="force" name="Load Force (N)" stroke="#3b82f6" strokeWidth={2} dot={false} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="chart-legend">
+                <span>Latest: <b>{forceN === null ? '—' : forceN.toFixed(2)} N</b></span>
+                <span>Limit: <b className="limit-value">{OCCLUSION_LIMIT_N.toFixed(1)} N</b></span>
+              </div>
+            </article>
 
-          {/* Limit Switch Outputs */}
-          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">Limit Switch Outputs</span>
-            <div className="mt-3 flex justify-between text-sm">
-              <span>Home: <strong className={device.limit_switches.home ? 'text-amber-400' : 'text-slate-300'}>{device.limit_switches.home ? 'ACTIVE' : 'INACTIVE'}</strong></span>
-              <span>End: <strong className={device.limit_switches.end ? 'text-amber-400' : 'text-slate-300'}>{device.limit_switches.end ? 'ACTIVE' : 'INACTIVE'}</strong></span>
+            <article className="card outputs-card">
+              <div className="card-title">Reported Outputs · Read-only</div>
+              <div className="output-row">
+                <span><Activity size={15} /> Pump output state</span>
+                <strong className={isAlarm ? 'text-danger' : ''}>{selectedPump ? displayState(state) : 'NO DATA'}</strong>
+              </div>
+              <div className="output-row">
+                <span><Gauge size={15} /> Flow output</span>
+                <strong>{flow.toFixed(1)} mL / min</strong>
+              </div>
+              <div className="output-row">
+                <span><Syringe size={15} /> Plunger position</span>
+                <strong>{position.toFixed(2)} / {MAX_STROKE_CM} cm</strong>
+              </div>
+              <div className="output-row">
+                <span><AlertTriangle size={15} /> Occlusion threshold</span>
+                <strong>{OCCLUSION_LIMIT_N.toFixed(1)} N</strong>
+              </div>
+              {battery !== undefined && (
+                <div className="output-row">
+                  <span><Battery size={15} /> Battery</span>
+                  <strong>{(battery / 1000).toFixed(2)} V</strong>
+                </div>
+              )}
+              <button
+                className="emergency-stop-button"
+                type="button"
+                disabled={!canEmergencyStop}
+                onClick={requestEmergencyStop}
+                title={
+                  !connected
+                    ? 'Connect to Mosquitto to enable emergency stop.'
+                    : !selectedPump || selectedPump.status !== 'online'
+                      ? 'Select an online pump to enable emergency stop.'
+                      : `Send an emergency stop to ${selectedPumpId}.`
+                }
+              >
+                <AlertTriangle size={17} />
+                Emergency Stop
+              </button>
+              <p className="emergency-stop-hint">
+                {canEmergencyStop ? `Targets ${selectedPumpId} only.` : 'Select an online pump and connect to Mosquitto.'}
+              </p>
+              <p className="read-only-note">Telemetry and outputs are read-only. Emergency Stop sends a command to the selected pump.</p>
+            </article>
+          </section>
+        </main>
+      ) : (
+        <main className="page event-page">
+          <section className="card event-card">
+            <div className="event-heading">
+              <div>
+                <div className="card-title">Event Log</div>
+                <p className="kpi-sub">MQTT connection, pump state changes, and warnings</p>
+              </div>
+              <span className="event-count">{events.length} events</span>
             </div>
-          </div>
-        </section>
-      </main>
+            {events.length === 0 ? (
+              <div className="empty-events">No events recorded this session.</div>
+            ) : (
+              <div className="event-list" role="log" aria-live="polite">
+                {events.map((event) => (
+                  <article className={`event-row ${event.level}`} key={event.id}>
+                    <time>{event.time}</time>
+                    <span className="event-indicator" />
+                    <p>{event.message}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </main>
+      )}
+
+      <dialog
+        ref={stopDialogRef}
+        className="stop-dialog"
+        aria-labelledby="stopDialogTitle"
+        aria-describedby="stopDialogDescription"
+        onCancel={(event) => {
+          event.preventDefault();
+          setPendingStopPumpId(null);
+        }}
+      >
+        {pendingStopPumpId && (
+          <>
+            <div className="stop-dialog-icon"><AlertTriangle size={22} /></div>
+            <h2 id="stopDialogTitle">Confirm Emergency Stop</h2>
+            <p id="stopDialogDescription">
+              Send an immediate stop command to <strong>{pendingStopPumpId}</strong>?
+              Confirm the pump has stopped using its reported status.
+            </p>
+            <div className="stop-dialog-actions">
+              <button
+                className="stop-cancel-button"
+                type="button"
+                autoFocus
+                onClick={() => setPendingStopPumpId(null)}
+              >
+                Cancel
+              </button>
+              <button className="stop-confirm-button" type="button" onClick={confirmEmergencyStop}>
+                Confirm Stop
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }
 
+function stateClass(state: string): string {
+  return state.replace(/[^A-Z]/g, '-').toLowerCase();
+}
