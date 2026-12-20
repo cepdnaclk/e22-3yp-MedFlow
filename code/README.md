@@ -16,7 +16,7 @@ A complete end-to-end IoT platform for remote monitoring and control of the **ES
    - **FastAPI (Python)**: REST endpoints + WebSocket streaming server bridging MQTT to connected web dashboards.
 
 3. **Frontend Dashboard (React + TypeScript + Tailwind)**
-   - Dashboard displaying sample telemetry and local demo controls. The current frontend does not connect to a pump or send commands.
+   - Read-only dashboard for telemetry readings, warnings, and reported outputs. It has no pump controls.
 
 ---
 
@@ -60,5 +60,5 @@ cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173` in your browser. The dashboard displays sample readings; its controls only show local demo feedback and do not operate a pump.
+Open `http://localhost:5173` in your browser. The dashboard displays sample readings, warnings, and reported outputs; it does not provide pump controls.
 

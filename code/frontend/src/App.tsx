@@ -1,12 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { TelemetryPacket } from './types/telemetry';
-import { 
-  Activity, 
-  AlertTriangle, 
-  Play, 
-  Pause, 
-  RotateCcw, 
-  Scale, 
+import {
+  Activity,
+  AlertTriangle,
   Gauge
 } from 'lucide-react';
 
@@ -21,14 +17,10 @@ export default function App() {
     limit_switches: { home: false, end: false },
     wifi_rssi: -62
   };
-  const [demoResult, setDemoResult] = useState<string | null>(null);
   const OCCLUSION_LIMIT = 1800; // Grams threshold
 
-  const showDemoResult = (action: string) => {
-    setDemoResult(`Demo only: ${action} was not sent to a pump.`);
-  };
-
   const isAlarm = device.state.startsWith('ALARM');
+  const isForceWarning = device.force_grams >= OCCLUSION_LIMIT * 0.8;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-6 font-sans">
@@ -52,38 +44,50 @@ export default function App() {
       {/* Main Container */}
       <main className="max-w-6xl mx-auto py-6 space-y-6">
         <div className="p-4 rounded-xl bg-amber-950/60 border border-amber-700 text-amber-100 text-sm">
-          This dashboard displays sample readings. Controls below are local demonstrations and do not operate a pump.
+          Sample telemetry · read-only monitoring · no pump controls
         </div>
 
-        {/* Critical Alarm Banner */}
-        {isAlarm && (
-          <div className="p-4 rounded-xl bg-rose-950/80 border border-rose-600 flex items-center justify-between animate-bounce">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="w-6 h-6 text-rose-400" />
-              <div>
-                <p className="font-bold text-rose-200">SAFETY SHUTDOWN ACTIVE: {device.state}</p>
-                <p className="text-xs text-rose-300">Motor step driver halted immediately by ESP32 Core 1 ISR</p>
-              </div>
+        <section
+          aria-labelledby="warnings-heading"
+          className={`p-4 rounded-xl border ${
+            isAlarm || isForceWarning
+              ? 'bg-rose-950/80 border-rose-600 text-rose-200'
+              : 'bg-slate-900/90 border-slate-800 text-slate-300'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <AlertTriangle className={`w-5 h-5 ${isAlarm || isForceWarning ? 'text-rose-400' : 'text-slate-500'}`} />
+            <div>
+              <h2 id="warnings-heading" className="text-sm font-semibold">Warnings</h2>
+              <p role="status" className="text-sm">
+                {isAlarm
+                  ? `Safety alarm active: ${device.state}`
+                  : isForceWarning
+                    ? 'Occlusion force is approaching the configured limit.'
+                    : 'No active warnings.'}
+              </p>
             </div>
-            <button 
-              onClick={() => showDemoResult('Acknowledge & Clear')}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 font-medium rounded-lg text-xs"
-            >
-              Acknowledge & Clear
-            </button>
           </div>
-        )}
+        </section>
 
-        {/* Status Metrics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <section aria-label="Readings and outputs" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* State Card */}
           <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">Pump Status</span>
+            <span className="text-xs text-slate-400 uppercase tracking-wider">Pump State</span>
             <div className="mt-2 flex items-center justify-between">
               <span className={`text-xl font-bold ${isAlarm ? 'text-rose-400' : 'text-emerald-400'}`}>
                 {device.state}
               </span>
               <Activity className="w-5 h-5 text-slate-500" />
+            </div>
+          </div>
+
+          {/* Flow Rate */}
+          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
+            <span className="text-xs text-slate-400 uppercase tracking-wider">Flow Rate Output</span>
+            <div className="mt-2 text-2xl font-mono font-bold text-emerald-400">
+              {device.flow_rate_ml_h?.toFixed(1) ?? 'N/A'}
+              <span className="text-xs font-normal text-slate-400 ml-1">mL/h</span>
             </div>
           </div>
 
@@ -127,48 +131,16 @@ export default function App() {
               <span className="text-[10px] text-slate-500">1250 Hz</span>
             </div>
           </div>
-        </div>
 
-        {/* Remote Command Bar */}
-        <div className="p-6 bg-slate-900/90 rounded-xl border border-slate-800">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">
-            Demo Controls
-          </h2>
-          <div className="flex flex-wrap gap-4">
-            <button
-              onClick={() => showDemoResult('Start Infusion')}
-              disabled={isAlarm}
-              className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition"
-            >
-              <Play className="w-4 h-4" /> Start Infusion
-            </button>
-
-            <button
-              onClick={() => showDemoResult('Pause Motion')}
-              className="flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg font-medium text-sm transition"
-            >
-              <Pause className="w-4 h-4" /> Pause Motion
-            </button>
-
-            <button
-              onClick={() => showDemoResult('Retract Syringe Plunger')}
-              disabled={isAlarm}
-              className="flex items-center gap-2 px-5 py-2.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition"
-            >
-              <RotateCcw className="w-4 h-4" /> Retract Syringe Plunger
-            </button>
-
-            <button
-              onClick={() => showDemoResult('Tare HX711 Load Cell')}
-              className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg font-medium text-sm transition"
-            >
-              <Scale className="w-4 h-4" /> Tare HX711 Load Cell
-            </button>
+          {/* Limit Switch Outputs */}
+          <div className="p-4 bg-slate-900/90 rounded-xl border border-slate-800">
+            <span className="text-xs text-slate-400 uppercase tracking-wider">Limit Switch Outputs</span>
+            <div className="mt-3 flex justify-between text-sm">
+              <span>Home: <strong className={device.limit_switches.home ? 'text-amber-400' : 'text-slate-300'}>{device.limit_switches.home ? 'ACTIVE' : 'INACTIVE'}</strong></span>
+              <span>End: <strong className={device.limit_switches.end ? 'text-amber-400' : 'text-slate-300'}>{device.limit_switches.end ? 'ACTIVE' : 'INACTIVE'}</strong></span>
+            </div>
           </div>
-          <p role="status" aria-live="polite" className="mt-4 min-h-5 text-sm text-amber-300">
-            {demoResult}
-          </p>
-        </div>
+        </section>
       </main>
     </div>
   );
