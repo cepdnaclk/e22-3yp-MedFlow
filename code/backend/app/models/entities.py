@@ -1,7 +1,7 @@
 import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Index
 from sqlalchemy.orm import relationship
-from .database import Base
+from ..database import Base
 
 class Device(Base):
     __tablename__ = "devices"

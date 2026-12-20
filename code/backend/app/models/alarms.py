@@ -1,3 +1,3 @@
-# Re-exports from the main models module for granular imports
-from ..models import AlarmRecord
+# Re-exports from the entity definitions for granular imports
+from .entities import AlarmRecord
 

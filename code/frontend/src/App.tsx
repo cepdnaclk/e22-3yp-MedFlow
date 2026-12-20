@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import mqtt from 'mqtt';
+import { Capacitor } from '@capacitor/core';
 import {
   Activity,
   AlertTriangle,
@@ -114,8 +115,10 @@ export default function App() {
 
   useEffect(() => {
     const savedBroker = window.localStorage.getItem('medflow_broker_ws');
-    const brokerHost = window.location.hostname || 'localhost';
-    const brokerUrl = savedBroker || `ws://${brokerHost}:9001`;
+    const brokerHost = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+      ? '10.0.2.2'
+      : window.location.hostname || 'localhost';
+    const brokerUrl = savedBroker || import.meta.env.VITE_MQTT_WS_URL || `ws://${brokerHost}:9001`;
     const client = mqtt.connect(brokerUrl, {
       clientId: `medflow-frontend-${Math.random().toString(16).slice(2, 8)}`,
       reconnectPeriod: 3000,
