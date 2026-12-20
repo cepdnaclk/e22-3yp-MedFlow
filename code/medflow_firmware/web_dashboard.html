@@ -17,20 +17,28 @@
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
 
-    /* Connection bar */
-    .conn-bar{background:linear-gradient(90deg,rgba(59,130,246,0.2),rgba(59,130,246,0.08));border-bottom:1px solid rgba(59,130,246,0.35);padding:8px 28px;font-size:0.78rem;color:#93c5fd;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .conn-status{display:flex;align-items:center;gap:8px;font-weight:600}
-    .conn-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);transition:background 0.4s}
-    .conn-dot.live{background:var(--green);box-shadow:0 0 6px var(--green)}
-    .conn-dot.dead{background:var(--red)}
-    .broker-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .broker-form input{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 10px;font-size:0.78rem;width:220px;outline:none}
-    .broker-form input:focus{border-color:var(--accent)}
     .btn-mini{padding:5px 12px;font-size:0.74rem;border-radius:6px;background:var(--accent);color:#fff;border:none;cursor:pointer;font-weight:700;text-transform:uppercase}
 
     /* Nav */
     .topbar{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
     .topbar-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;letter-spacing:0.02em}
+    .sidebar-toggle,.sidebar-close{display:inline-flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;cursor:pointer}
+    .sidebar-toggle{width:38px;height:38px;font-size:1.25rem}
+    .sidebar-toggle:hover,.sidebar-close:hover{border-color:var(--accent);background:rgba(59,130,246,0.12)}
+    .sidebar-backdrop{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,0.58);opacity:0;visibility:hidden;transition:opacity 0.22s,visibility 0s linear 0.22s}
+    .sidebar-backdrop.open{opacity:1;visibility:visible;transition-delay:0s}
+    .sidebar{position:fixed;z-index:260;inset:0 auto 0 0;width:min(300px,85vw);padding:22px;background:var(--surface);border-right:1px solid var(--border);box-shadow:16px 0 48px rgba(0,0,0,0.3);transform:translateX(-105%);visibility:hidden;transition:transform 0.22s ease,visibility 0s linear 0.22s;overflow-y:auto}
+    .sidebar.open{transform:translateX(0);visibility:visible;transition-delay:0s}
+    .sidebar-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;font-weight:700;font-size:1rem}
+    .sidebar-close{width:34px;height:34px;font-size:1.4rem;line-height:1}
+    .sidebar-nav{display:grid;gap:8px}
+    .sidebar-nav a{display:block;padding:11px 12px;border:1px solid transparent;border-radius:8px;color:var(--text);text-decoration:none;font-size:0.9rem;transition:background 0.15s,border-color 0.15s}
+    .sidebar-nav a:hover,.sidebar-nav a:focus-visible{background:rgba(59,130,246,0.12);border-color:var(--border);outline:none}
+    .sidebar-nav a:focus-visible,.sidebar-toggle:focus-visible,.sidebar-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .event-log-view .page>.fleet-bar,.event-log-view .page>.grid-top,.event-log-view .page>.grid-mid{display:none}
+    .event-log-view .page{padding-top:24px}
+    .page>.event-log-container{display:none}
+    .event-log-view .page>.event-log-container{display:grid}
     .pulse-dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s ease-in-out infinite}
     @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
     .topbar-right{display:flex;align-items:center;gap:14px;font-size:0.82rem;color:var(--muted)}
@@ -124,30 +132,18 @@
     .btn-confirm{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}
     .btn-cancel{background:var(--surface);color:var(--text);border:1px solid var(--border)}
 
-    @media(max-width:900px){.grid-top{grid-template-columns:repeat(2,1fr)}.grid-mid{grid-template-columns:1fr}.topbar{padding:0 16px}.page{padding:16px}.conn-bar{flex-direction:column;align-items:flex-start}}
+    @media(max-width:900px){.grid-top{grid-template-columns:repeat(2,1fr)}.grid-mid{grid-template-columns:1fr}.topbar{padding:0 16px}.page{padding:16px}}
     @media(max-width:500px){.grid-top{grid-template-columns:1fr 1fr}.kpi-value{font-size:1.7rem}}
   </style>
 </head>
 <body>
 
-<div class="conn-bar">
-  <div class="conn-status">
-    <div class="conn-dot" id="connDot"></div>
-    <span id="connLabel">Disconnected from Mosquitto&hellip;</span>
-  </div>
-  <div class="broker-form">
-    <label for="brokerUrl" style="color:var(--muted)">Broker WS:</label>
-    <input type="text" id="brokerUrl" value="ws://localhost:9001" />
-    <button class="btn-mini" onclick="connectBroker()">Connect</button>
-    <span id="lastUpdate" style="color:var(--muted)">No data yet</span>
-  </div>
-</div>
-
 <header class="topbar">
   <div class="topbar-brand">
+    <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Open dashboard navigation" aria-expanded="false" aria-controls="dashboardSidebar">&#9776;</button>
     <div class="pulse-dot"></div>
     <span>MedFlow</span>
-    <span style="font-weight:400;color:var(--muted);font-size:0.85rem;">Multi-Pump MQTT Control</span>
+    <span id="dashboardViewLabel" style="font-weight:400;color:var(--muted);font-size:0.85rem;">Multi-Pump MQTT Control</span>
   </div>
   <div class="topbar-right">
     <span>Selected: <b id="selectedPumpLabel" style="color:var(--text)">none</b></span>
@@ -156,12 +152,24 @@
   </div>
 </header>
 
+<aside class="sidebar" id="dashboardSidebar" aria-label="Dashboard navigation" aria-hidden="true">
+  <div class="sidebar-heading">
+    <span>Dashboard navigation</span>
+    <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close dashboard navigation">&times;</button>
+  </div>
+  <nav class="sidebar-nav" aria-label="Dashboard sections">
+    <a href="web_dashboard.html#dashboardSection">Dashboard</a>
+    <a href="web_dashboard.html?view=events#eventLogSection">Event log</a>
+  </nav>
+</aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
 <div class="alarm-banner" id="alarmBanner">
   <span class="alarm-icon" id="alarmIcon">&#9888;</span>
   <span id="alarmText">ALARM</span>
 </div>
 
-<main class="page">
+<main class="page" id="dashboardSection">
   <div class="fleet-bar">
     <div class="fleet-list" id="fleetList">
       <span class="fleet-empty">Waiting for pumps on <code>medflow/+/telemetry</code>&hellip;</span>
@@ -248,8 +256,8 @@
     </div>
   </div>
 
-  <div class="grid" style="grid-template-columns:1fr">
-    <div class="card">
+  <div class="grid event-log-container" style="grid-template-columns:1fr">
+    <div class="card" id="eventLogSection">
       <div class="card-title" style="margin-bottom:12px">Event Log</div>
       <div class="alarm-log" id="alarmLog">
         <div class="log-empty">No events recorded this session.</div>
@@ -272,6 +280,41 @@
 <script>
 // ── Clock ────────────────────────────────────────────────────────────────────
 (function tick(){document.getElementById('clockDisplay').textContent=new Date().toLocaleTimeString('en-GB');setTimeout(tick,1000);})();
+
+// ── Event log view ───────────────────────────────────────────────────────────
+const eventLogOnly = new URLSearchParams(window.location.search).get('view') === 'events';
+if (eventLogOnly){
+  document.body.classList.add('event-log-view');
+  document.title = 'MedFlow — Event Log';
+  document.getElementById('dashboardViewLabel').textContent = 'Event Log';
+}
+
+// ── Sidebar navigation ───────────────────────────────────────────────────────
+const sidebar = document.getElementById('dashboardSidebar');
+const sidebarToggle = document.getElementById('sidebarToggle');
+const sidebarClose = document.getElementById('sidebarClose');
+const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+function setSidebarOpen(open){
+  sidebar.classList.toggle('open', open);
+  sidebarBackdrop.classList.toggle('open', open);
+  sidebar.setAttribute('aria-hidden', String(!open));
+  sidebarToggle.setAttribute('aria-expanded', String(open));
+  sidebarToggle.setAttribute('aria-label', open ? 'Close dashboard navigation' : 'Open dashboard navigation');
+  if (open){
+    sidebar.querySelector('a').focus();
+  } else {
+    sidebarToggle.focus();
+  }
+}
+
+sidebarToggle.addEventListener('click', ()=>setSidebarOpen(!sidebar.classList.contains('open')));
+sidebarClose.addEventListener('click', ()=>setSidebarOpen(false));
+sidebarBackdrop.addEventListener('click', ()=>setSidebarOpen(false));
+sidebar.querySelectorAll('a').forEach(link=>link.addEventListener('click', ()=>setSidebarOpen(false)));
+document.addEventListener('keydown', event=>{
+  if (event.key === 'Escape' && sidebar.classList.contains('open')) setSidebarOpen(false);
+});
 
 // ── Constants & Fleet State ──────────────────────────────────────────────────
 const G_TO_N = 9.81 / 1000.0;
@@ -364,13 +407,10 @@ function renderFleet(){
 }
 
 function setBrokerConnected(ok, text){
-  const dot   = document.getElementById('connDot');
-  const label = document.getElementById('connLabel');
   const badge = document.getElementById('liveBadge');
-  dot.className     = 'conn-dot ' + (ok ? 'live' : 'dead');
-  label.textContent = text;
   badge.className   = 'ws-badge' + (ok ? '' : ' offline');
   badge.textContent = ok ? 'MQTT LIVE' : 'OFFLINE';
+  badge.title = text;
 }
 
 function updateAlarmBanner(pumpId, state){
@@ -420,16 +460,11 @@ function renderSelectedPump(p){
   document.getElementById('forceLimit').textContent = OVERLOAD_N.toFixed(1) + ' N';
 
   updateAlarmBanner(selectedPump, d.state);
-  document.getElementById('lastUpdate').textContent =
-    'Last update: ' + new Date().toLocaleTimeString('en-GB');
 }
 
 // ── Mosquitto MQTT Connection ────────────────────────────────────────────────
-function connectBroker(){
-  const input = document.getElementById('brokerUrl');
-  const url = input.value.trim();
+function connectBroker(url){
   if (!url) return;
-  localStorage.setItem('medflow_broker_ws', url);
 
   if (client){
     try { client.end(true); } catch(e){}
@@ -577,14 +612,12 @@ function cmdSetRate(){
   });
 }
 
-// Auto-connect on load
+// Auto-connect to the configured broker URL, or use the dashboard host.
 const savedBroker = localStorage.getItem('medflow_broker_ws');
-if (savedBroker){
-  document.getElementById('brokerUrl').value = savedBroker;
-} else if (location.hostname && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1'){
-  document.getElementById('brokerUrl').value = 'ws://' + location.hostname + ':9001';
-}
-connectBroker();
+const brokerHost = location.hostname && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1'
+  ? location.hostname
+  : 'localhost';
+connectBroker(savedBroker || 'ws://' + brokerHost + ':9001');
 </script>
 </body>
 </html>
