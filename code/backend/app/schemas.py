@@ -27,7 +27,7 @@ class AlarmPayload(BaseModel):
     message: str
 
 class CommandPayload(BaseModel):
-    command: str = Field(..., description="INFUSE, PAUSE, RETRACT, TARE_SCALE, or SET_RATE")
+    command: str = Field(..., description="STOP, INFUSE, PAUSE, RETRACT, TARE_SCALE, or SET_RATE")
     param: Optional[float] = None
     issued_by: Optional[str] = "Admin"
 

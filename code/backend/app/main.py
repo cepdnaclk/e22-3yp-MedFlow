@@ -102,11 +102,14 @@ def get_device_alarms(device_id: str, limit: int = 20, db: Session = Depends(get
 
 @app.post("/api/devices/{device_id}/command")
 def send_command(device_id: str, payload: CommandPayload):
-    cmd_data = {
-        "command": payload.command,
-        "param": payload.param,
-        "issued_by": payload.issued_by
-    }
+    if payload.command.upper() == "STOP":
+        cmd_data = {"action": "stop"}
+    else:
+        cmd_data = {
+            "command": payload.command,
+            "param": payload.param,
+            "issued_by": payload.issued_by
+        }
     mqtt_service.publish_command(device_id, cmd_data)
     return {"status": "Command dispatched", "target": device_id, "command": cmd_data}
 
