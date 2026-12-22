@@ -8,6 +8,7 @@ services:
     image: timescale/timescaledb:latest-pg16
     container_name: infusion_postgres
     restart: unless-stopped
+    command: ["postgres", "-c", "shared_preload_libraries=timescaledb"]
     environment:
       POSTGRES_DB: infusion_iot
       POSTGRES_USER: iot_admin
