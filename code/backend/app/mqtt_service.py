@@ -29,18 +29,22 @@ class MQTTService:
             ("medflow/+/telemetry", 0),
             ("medflow/+/status", 0),
             ("medflow/+/alarms", 0),
+            ("pumps/+/telemetry", 0),
+            ("pumps/+/alarms", 0),
         ])
-        logger.info("Subscribed to MedFlow telemetry, status, and alarm topics")
+        logger.info("Subscribed to MedFlow and legacy pump telemetry and alarm topics")
 
     def on_message(self, client, userdata, msg):
         db = None
         try:
             parts = msg.topic.split("/")
-            if len(parts) != 3 or parts[0] != "medflow" or not parts[1]:
+            if len(parts) != 3 or parts[0] not in {"medflow", "pumps"} or not parts[1]:
                 return
 
-            _, device_id, message_type = parts
+            topic_root, device_id, message_type = parts
             if message_type not in {"telemetry", "status", "alarms"}:
+                return
+            if topic_root == "pumps" and message_type == "status":
                 return
 
             received_at = datetime.now(timezone.utc)
@@ -53,9 +57,13 @@ class MQTTService:
                 payload = json.loads(msg.payload.decode())
                 if not isinstance(payload, dict):
                     raise ValueError("MQTT payload must be a JSON object")
-                payload_device_id = payload.get("pump_id")
+                payload_device_id = payload.get("pump_id", payload.get("device_id"))
                 if payload_device_id is not None and payload_device_id != device_id:
-                    raise ValueError("MQTT topic pump ID does not match payload pump_id")
+                    raise ValueError("MQTT topic device ID does not match payload device ID")
+                if topic_root == "pumps" and message_type == "telemetry":
+                    payload["flow_ml_min"] = self._finite_number(payload, "flow_rate_ml_h") / 60
+                    payload["pos_cm"] = self._finite_number(payload, "distance_mm") / 10
+                    payload["load_g"] = self._finite_number(payload, "force_grams")
 
             logger.info("Received MQTT message on %s", msg.topic)
 
