@@ -1,0 +1,477 @@
+.infusion-page[hidden] {
+  display: none !important;
+}
+
+.infusion-workspace {
+  display: grid;
+  gap: 20px;
+}
+
+.infusion-record-card,
+.infusion-history-card,
+.active-patient-card {
+  padding: 22px;
+}
+
+.infusion-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.infusion-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.infusion-muted {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.demo-mode-control {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.demo-mode-control label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fcd34d;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.demo-mode-control input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #f59e0b;
+}
+
+.demo-mode-control p {
+  margin: 0;
+  color: #d7c89b;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.demo-mode-banner {
+  margin: 0 0 16px;
+  padding: 9px 12px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #fcd34d;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.infusion-form {
+  display: grid;
+  gap: 18px;
+}
+
+.session-entry-form {
+  display: grid;
+  gap: 18px;
+}
+
+.patient-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.patient-picker legend {
+  padding: 0 7px;
+  color: #d7e2f0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.required-mark {
+  margin-left: 6px;
+  color: #fca5a5;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.infusion-form label,
+.session-update-row label,
+.history-filters label,
+.new-patient-form label {
+  display: grid;
+  gap: 7px;
+  color: #a9bad0;
+  font-size: 0.78rem;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 7px;
+  color: #a9bad0;
+  font-size: 0.78rem;
+}
+
+.infusion-form input,
+.session-update-row input,
+.history-filters input,
+.new-patient-form input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+  background: #0a1422;
+  color: #e2eaf5;
+}
+
+.infusion-form input:focus,
+.session-update-row input:focus,
+.history-filters input:focus,
+.new-patient-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16);
+}
+
+.patient-results {
+  display: grid;
+  max-height: 220px;
+  gap: 7px;
+  margin: 12px 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.patient-results button {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: rgba(14, 25, 41, 0.85);
+  color: #a9bad0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.patient-results button:hover {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.patient-results strong,
+.selected-patient strong {
+  color: #edf4ff;
+}
+
+.patient-results span,
+.selected-patient span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.text-button {
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #93c5fd;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: #bfdbfe;
+  text-decoration: underline;
+}
+
+.selected-patient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 16px;
+  padding: 12px;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.new-patient-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(8, 14, 26, 0.5);
+}
+
+.new-patient-form button,
+.record-session-footer > button,
+.session-update-row > button {
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  border-radius: 7px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #dbeafe;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.new-patient-form button:hover,
+.record-session-footer > button:hover,
+.session-update-row > button:hover {
+  background: rgba(59, 130, 246, 0.28);
+}
+
+.new-patient-form button:disabled,
+.record-session-footer > button:disabled,
+.session-update-row > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.infusion-field-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.record-session-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.record-session-footer strong {
+  font-size: 0.84rem;
+}
+
+.record-session-footer .infusion-muted {
+  max-width: 650px;
+}
+
+.form-feedback {
+  margin: 12px 0 0;
+  color: #fbbf24;
+  font-size: 0.82rem;
+}
+
+.form-feedback.error {
+  color: #fca5a5;
+}
+
+.active-session-details {
+  display: grid;
+  gap: 16px;
+}
+
+.session-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.session-facts span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #dbe5f2;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.session-facts b {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.session-update-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.session-update-row label {
+  min-width: 190px;
+}
+
+.session-update-row .secondary-action {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+}
+
+.session-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border: 1px solid rgba(107, 131, 160, 0.35);
+  border-radius: 999px;
+  color: #b6c4d6;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.session-status.running {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.1);
+  color: #86efac;
+}
+
+.session-status.paused {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fde68a;
+}
+
+.session-status.alarmed,
+.session-status.stopped {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+}
+
+.session-status.completed {
+  border-color: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.1);
+  color: #bfdbfe;
+}
+
+.history-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(2, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.history-table-wrap {
+  overflow-x: auto;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.history-table th,
+.history-table td {
+  padding: 11px 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.history-table th {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.history-table td {
+  color: #d7e2f0;
+}
+
+.patient-id-cell {
+  max-width: 150px;
+  overflow-wrap: anywhere;
+}
+
+.empty-history {
+  padding: 18px 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.history-detail {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(8, 14, 26, 0.5);
+}
+
+.active-patient-card {
+  margin-bottom: 20px;
+}
+
+.active-patient-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #c6d4e5;
+  font-size: 0.82rem;
+}
+
+.active-patient-summary strong {
+  color: #edf4ff;
+}
+
+.active-patient-summary span {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .infusion-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .record-session-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 520px) {
+  .infusion-record-card,
+  .infusion-history-card,
+  .active-patient-card {
+    padding: 15px;
+  }
+
+  .infusion-field-grid,
+  .new-patient-form,
+  .history-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

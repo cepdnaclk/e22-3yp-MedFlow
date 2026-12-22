@@ -16,7 +16,8 @@ A complete end-to-end IoT platform for remote monitoring and control of the **ES
    - **FastAPI (Python)**: MQTT ingestion, REST endpoints, and WebSocket streaming for connected dashboards.
 
 3. **Frontend Dashboard (React + TypeScript + Tailwind)**
-   - MQTT-connected dashboard for pump fleet status, telemetry, warnings, and reported outputs. Dashboard and Event Log views share one browser tab. The only pump command is a confirmed Emergency Stop for the selected online pump; it publishes `{"action":"stop"}` to `medflow/<pump_id>/cmd`. The UI confirms broker publication, not that the pump physically stopped, so verify its reported state.
+   - MQTT-connected dashboard for pump fleet status, telemetry, warnings, and reported outputs. Dashboard, Event Log, and Infusion Sessions views share one browser tab. Emergency Stop remains a confirmed command for the selected online pump; verify the pump's reported state afterward.
+   - Patient-linked infusion sessions can be recorded and reviewed from the Infusion Sessions view. Hardware-backed recording requires a selected patient and an active pump reported by telemetry; development demo mode supports synthetic sample sessions without hardware. This feature records session metadata only; it does not start, pause, or stop the pump, and entered medication/rate/volume values are not applied to firmware.
 
 ---
 
@@ -58,4 +59,21 @@ npm install
 npm run dev
 ```
 Open `http://localhost:5173` in your browser. The dashboard connects to the MQTT WebSocket broker at `ws://localhost:9001` (or the current host on port `9001`) and subscribes to pump telemetry. Emergency Stop is enabled only when the selected pump and broker are online, and requires confirmation before publishing.
+
+### Patient-linked infusion history
+
+Open **Infusion Sessions** from the dashboard navigation to search patients by name, patient ID, or patient code, or register a patient if no match is found. Patient codes are optional and unique. Select the patient and enter session medication and rate/volume metadata. For hardware-backed recording, wait until the selected pump reports an active infusion. Patient identity is shown on the live dashboard and in history; history can be filtered by patient and start-date range. Session status and delivered volume can be updated or completed in the history view.
+
+The session-recording workflow does not issue pump commands. The current firmware does not apply configured rate or volume values, so start and configure the pump using its approved workflow. The API also has no authentication or role enforcement yet; do not enter real patient information or expose it beyond a trusted development environment until access controls, transport security, and audit requirements are implemented.
+
+For development sample data, the **Use demo pump (no hardware)** option records sessions against a reserved simulated pump and does not require MQTT telemetry. Demo mode is disabled by default (`ENABLE_DEMO_MODE=false`) and is enabled in the local Docker Compose development stack only. Demo records are clearly identified in the history. Do not enable this mode in a clinical or production environment.
+
+The backend applies Alembic migrations during container startup. Patient and infusion APIs are available at:
+
+- `GET /api/patients?query=<name-or-id>` and `POST /api/patients`
+- `GET /api/patients/{patient_id}`
+- `GET /api/infusion-sessions?query=<name-or-id>&date_from=YYYY-MM-DD&date_to=YYYY-MM-DD`
+- `POST /api/infusion-sessions` and `GET /api/infusion-sessions/{session_id}`
+- `POST /api/infusion-sessions/demo` for synthetic sample records when `ENABLE_DEMO_MODE=true`
+- `PATCH /api/infusion-sessions/{session_id}` to update delivered volume, notes, or session status
 

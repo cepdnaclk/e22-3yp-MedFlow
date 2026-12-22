@@ -8,12 +8,16 @@ from .database import get_db
 from .models import Device, TelemetryRecord, AlarmRecord
 from .schemas import CommandPayload
 from .mqtt_service import MQTTService
+from .api.v1.infusions import router as infusion_sessions_router
+from .api.v1.patients import router as patients_router
 
 app = FastAPI(
     title="Smart Infusion Pump IoT Platform",
     description="Real-time monitoring, telemetry logging, and command API for ESP32-S3 Infusion Pumps",
     version="1.0.0"
 )
+app.include_router(patients_router)
+app.include_router(infusion_sessions_router)
 
 app.add_middleware(
     CORSMiddleware,

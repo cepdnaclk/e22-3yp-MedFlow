@@ -5,8 +5,9 @@ import math
 import os
 import paho.mqtt.client as mqtt
 from datetime import datetime, timezone
+from .constants import DEMO_PUMP_ID
 from .database import SessionLocal
-from .models import Device, TelemetryRecord, AlarmRecord
+from .models import Device, TelemetryRecord, AlarmRecord, InfusionSession
 
 logger = logging.getLogger("mqtt_service")
 logging.basicConfig(level=logging.INFO)
@@ -43,6 +44,9 @@ class MQTTService:
 
             topic_root, device_id, message_type = parts
             if message_type not in {"telemetry", "status", "alarms"}:
+                return
+            if device_id == DEMO_PUMP_ID:
+                logger.warning("Ignoring MQTT message for reserved demo pump ID.")
                 return
             if topic_root == "pumps" and message_type == "status":
                 return
@@ -100,6 +104,7 @@ class MQTTService:
                     load_g=load_g,
                     battery_mv=battery_mv,
                 ))
+                self._update_active_infusion(db, device_id, state, received_at, payload)
             else:
                 device.status = "ALARM"
                 force_grams = payload.get("force_grams")
@@ -116,6 +121,7 @@ class MQTTService:
                     message=payload.get("message", "Alarm triggered"),
                 )
                 db.add(alarm)
+                self._finish_active_infusion(db, device_id, received_at)
 
             db.commit()
 
@@ -143,6 +149,46 @@ class MQTTService:
         if not math.isfinite(number):
             raise ValueError(f"Telemetry field {field!r} must be finite")
         return number
+
+    @staticmethod
+    def _active_infusion(db, device_id):
+        return (
+            db.query(InfusionSession)
+            .filter(
+                InfusionSession.pump_id == device_id,
+                InfusionSession.status.in_(("running", "paused")),
+            )
+            .with_for_update()
+            .first()
+        )
+
+    def _update_active_infusion(self, db, device_id, state, received_at, payload):
+        infusion = self._active_infusion(db, device_id)
+        if infusion is None:
+            return
+
+        normalized_state = state.upper()
+        if "delivered_ml" in payload:
+            infusion.delivered_ml = self._finite_number(payload, "delivered_ml")
+        if normalized_state in {"INFUSING", "PUSHING"}:
+            infusion.status = "running"
+        elif normalized_state == "PAUSED":
+            infusion.status = "paused"
+        elif normalized_state.startswith("ALARM") or normalized_state in {"OVERLOAD", "MAX LIMIT"}:
+            self._finish_active_infusion(db, device_id, received_at)
+        infusion.updated_at = received_at
+
+    def _finish_active_infusion(self, db, device_id, ended_at):
+        infusion = self._active_infusion(db, device_id)
+        if infusion is None:
+            return
+        started_at = infusion.started_at
+        if started_at.tzinfo is None:
+            started_at = started_at.replace(tzinfo=timezone.utc)
+        infusion.status = "alarmed"
+        infusion.ended_at = ended_at
+        infusion.duration_seconds = max(int((ended_at - started_at).total_seconds()), 0)
+        infusion.updated_at = ended_at
 
     def publish_command(self, device_id: str, command_data: dict):
         topic = f"medflow/{device_id}/cmd"

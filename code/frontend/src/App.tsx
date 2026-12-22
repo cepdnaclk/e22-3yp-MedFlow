@@ -10,8 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip } from 'recharts';
+import InfusionWorkspace from './components/InfusionWorkspace';
+import { DEMO_PUMP_ID } from './types/infusion';
+import type { InfusionSession } from './types/infusion';
 
-type View = 'dashboard' | 'events';
+type View = 'dashboard' | 'events' | 'infusions';
 type EventLevel = 'info' | 'warning' | 'critical';
 
 interface Telemetry {
@@ -95,6 +98,7 @@ export default function App() {
   const [manualPumpId, setManualPumpId] = useState('');
   const [events, setEvents] = useState<DashboardEvent[]>([]);
   const [now, setNow] = useState(() => new Date());
+  const [activeSession, setActiveSession] = useState<InfusionSession | null>(null);
   const [pendingStopPumpId, setPendingStopPumpId] = useState<string | null>(null);
   const pumpsRef = useRef<Record<string, Pump>>({});
   const clientRef = useRef<ReturnType<typeof mqtt.connect> | null>(null);
@@ -143,6 +147,7 @@ export default function App() {
     client.on('message', (topic, payload) => {
       const [root, pumpId, kind] = topic.split('/');
       if (root !== 'medflow' || !pumpId || !kind) return;
+      if (pumpId === DEMO_PUMP_ID) return;
 
       if (kind === 'status') {
         const status = payload.toString().trim() === 'online' ? 'online' : 'offline';
@@ -228,6 +233,11 @@ export default function App() {
   const addManualPump = () => {
     const id = manualPumpId.trim();
     if (!id) return;
+    if (id === DEMO_PUMP_ID) {
+      addEvent('warning', 'That pump ID is reserved for demo sessions.');
+      setManualPumpId('');
+      return;
+    }
     if (!pumpsRef.current[id]) {
       pumpsRef.current = {
         ...pumpsRef.current,
@@ -296,7 +306,9 @@ export default function App() {
           </button>
             <span className={`pulse-dot ${connected ? 'online' : 'offline'}`} aria-hidden="true" />
           <span className="brand-name">MedFlow</span>
-            <span className="brand-subtitle">{view === 'events' ? 'Event Log' : 'Multi-Pump MQTT Control'}</span>
+            <span className="brand-subtitle">
+              {view === 'events' ? 'Event Log' : view === 'infusions' ? 'Patient Infusion History' : 'Multi-Pump MQTT Control'}
+            </span>
         </div>
         <div className="topbar-right">
           <span className="selected-pump">Selected: <b>{selectedPumpId ?? 'none'}</b></span>
@@ -327,6 +339,7 @@ export default function App() {
         </div>
         <nav className="sidebar-nav" aria-label="Dashboard sections">
           <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => selectView('dashboard')}>Dashboard</button>
+          <button className={view === 'infusions' ? 'active' : ''} type="button" onClick={() => selectView('infusions')}>Infusion sessions</button>
           <button className={view === 'events' ? 'active' : ''} type="button" onClick={() => selectView('events')}>Event log</button>
         </nav>
       </aside>
@@ -414,6 +427,20 @@ export default function App() {
             </article>
           </section>
 
+          <section className="card active-patient-card" aria-label="Active infusion patient">
+            <div className="card-title">Active infusion patient</div>
+            {activeSession && activeSession.pump_id === selectedPumpId ? (
+              <div className="active-patient-summary">
+                <strong>{activeSession.patient.full_name}</strong>
+                <span>Patient ID: {activeSession.patient.id}</span>
+                {activeSession.patient.patient_code && <span>Patient code: {activeSession.patient.patient_code}</span>}
+                <span>{activeSession.medication_name} · {activeSession.status} · Pump {activeSession.pump_id}</span>
+              </div>
+            ) : (
+              <p className="infusion-muted">No patient-linked infusion session is recorded for this pump.</p>
+            )}
+          </section>
+
           <section className="main-grid">
             <article className="card chart-card">
               <div className="card-title">Load Cell — Live Waveform</div>
@@ -496,7 +523,7 @@ export default function App() {
             </article>
           </section>
         </main>
-      ) : (
+      ) : view === 'events' ? (
         <main className="page event-page">
           <section className="card event-card">
             <div className="event-heading">
@@ -521,7 +548,18 @@ export default function App() {
             )}
           </section>
         </main>
-      )}
+      ) : null}
+
+      <main className="page infusion-page" hidden={view !== 'infusions'}>
+        <InfusionWorkspace
+          pumpId={selectedPumpId}
+          pumpOnline={selectedPump?.status === 'online'}
+          pumpState={telemetry?.state ?? null}
+          deliveredMl={delivered}
+          activeSession={activeSession}
+          onActiveSessionChange={setActiveSession}
+        />
+      </main>
 
       <dialog
         ref={stopDialogRef}
