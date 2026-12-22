@@ -4,13 +4,10 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends, HTTPExcept
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from .database import engine, Base, get_db
+from .database import get_db
 from .models import Device, TelemetryRecord, AlarmRecord
 from .schemas import CommandPayload
 from .mqtt_service import MQTTService
-
-# Auto-create Postgres tables
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Smart Infusion Pump IoT Platform",

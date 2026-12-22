@@ -2,10 +2,10 @@ version: '3.8'
 
 services:
   # =======================================================
-  # 1. PostgreSQL Database (Telemetry & Event Store)
+  # 1. PostgreSQL + TimescaleDB (Telemetry & Event Store)
   # =======================================================
   postgres:
-    image: postgres:16-alpine
+    image: timescale/timescaledb:latest-pg16
     container_name: infusion_postgres
     restart: unless-stopped
     environment:

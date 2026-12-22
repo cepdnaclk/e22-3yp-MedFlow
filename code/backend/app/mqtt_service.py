@@ -1,9 +1,10 @@
 import json
 import logging
 import asyncio
+import math
 import os
 import paho.mqtt.client as mqtt
-from datetime import datetime
+from datetime import datetime, timezone
 from .database import SessionLocal
 from .models import Device, TelemetryRecord, AlarmRecord
 
@@ -24,63 +25,91 @@ class MQTTService:
 
     def on_connect(self, client, userdata, flags, rc, properties=None):
         logger.info(f"Connected to MQTT Broker with code {rc}")
-        # Subscribe to all telemetry and alarm topics
-        client.subscribe("pumps/+/telemetry")
-        client.subscribe("pumps/+/alarms")
-        logger.info("Subscribed to 'pumps/+/telemetry' and 'pumps/+/alarms'")
+        client.subscribe([
+            ("medflow/+/telemetry", 0),
+            ("medflow/+/status", 0),
+            ("medflow/+/alarms", 0),
+        ])
+        logger.info("Subscribed to MedFlow telemetry, status, and alarm topics")
 
     def on_message(self, client, userdata, msg):
+        db = None
         try:
-            payload = json.loads(msg.payload.decode())
-            topic = msg.topic
-            logger.info(f"Received MQTT msg on {topic}")
-
-            device_id = payload.get("device_id")
-            if not device_id:
+            parts = msg.topic.split("/")
+            if len(parts) != 3 or parts[0] != "medflow" or not parts[1]:
                 return
 
+            _, device_id, message_type = parts
+            if message_type not in {"telemetry", "status", "alarms"}:
+                return
+
+            received_at = datetime.now(timezone.utc)
+            if message_type == "status":
+                status = msg.payload.decode().strip().lower()
+                if status not in {"online", "offline"}:
+                    raise ValueError(f"Unknown device status: {status!r}")
+                payload = {"pump_id": device_id, "status": status}
+            else:
+                payload = json.loads(msg.payload.decode())
+                if not isinstance(payload, dict):
+                    raise ValueError("MQTT payload must be a JSON object")
+                payload_device_id = payload.get("pump_id")
+                if payload_device_id is not None and payload_device_id != device_id:
+                    raise ValueError("MQTT topic pump ID does not match payload pump_id")
+
+            logger.info("Received MQTT message on %s", msg.topic)
+
             db = SessionLocal()
-            try:
-                # Ensure device exists
-                device = db.query(Device).filter(Device.id == device_id).first()
-                if not device:
-                    device = Device(id=device_id, name=f"Pump {device_id}", status="ONLINE")
-                    db.add(device)
-                    db.commit()
-                else:
-                    device.last_seen = datetime.utcnow()
-                    device.status = payload.get("state", "ONLINE")
+            device = db.get(Device, device_id)
+            if device is None:
+                device = Device(id=device_id, name=f"Pump {device_id}")
+                db.add(device)
 
-                if topic.endswith("/telemetry"):
-                    limits = payload.get("limit_switches", {})
-                    record = TelemetryRecord(
-                        device_id=device_id,
-                        state=payload.get("state", "UNKNOWN"),
-                        steps=payload.get("steps", 0),
-                        force_grams=payload.get("force_grams", 0.0),
-                        distance_mm=payload.get("distance_mm", 0.0),
-                        flow_rate_ml_h=payload.get("flow_rate_ml_h", 0.0),
-                        home_switch=limits.get("home", False),
-                        end_switch=limits.get("end", False),
-                        wifi_rssi=payload.get("wifi_rssi")
-                    )
-                    db.add(record)
-                    db.commit()
+            device.last_seen = received_at
+            if message_type == "status":
+                device.status = status.upper()
+            elif message_type == "telemetry":
+                state = payload.get("state")
+                if not isinstance(state, str) or not state:
+                    raise ValueError("Telemetry payload is missing a pump state")
 
-                elif topic.endswith("/alarms"):
-                    device.status = "ALARM"
-                    alarm = AlarmRecord(
-                        device_id=device_id,
-                        alarm_type=payload.get("alarm_type", "UNKNOWN_ALARM"),
-                        severity=payload.get("severity", "CRITICAL"),
-                        force_grams=payload.get("force_grams"),
-                        message=payload.get("message", "Alarm triggered")
-                    )
-                    db.add(alarm)
-                    db.commit()
+                flow_ml_min = self._finite_number(payload, "flow_ml_min")
+                delivered_ml = self._finite_number(payload, "delivered_ml")
+                pos_cm = self._finite_number(payload, "pos_cm")
+                load_g = self._finite_number(payload, "load_g")
+                battery_mv = payload.get("battery_mv")
+                if battery_mv is not None:
+                    battery_mv = int(self._finite_number(payload, "battery_mv"))
 
-            finally:
-                db.close()
+                device.status = state
+                db.add(TelemetryRecord(
+                    device_id=device_id,
+                    timestamp=received_at,
+                    state=state,
+                    flow_ml_min=flow_ml_min,
+                    delivered_ml=delivered_ml,
+                    pos_cm=pos_cm,
+                    load_g=load_g,
+                    battery_mv=battery_mv,
+                ))
+            else:
+                device.status = "ALARM"
+                force_grams = payload.get("force_grams")
+                alarm = AlarmRecord(
+                    device_id=device_id,
+                    timestamp=received_at,
+                    alarm_type=payload.get("alarm_type", "UNKNOWN_ALARM"),
+                    severity=payload.get("severity", "CRITICAL"),
+                    force_grams=(
+                        self._finite_number(payload, "force_grams")
+                        if force_grams is not None
+                        else None
+                    ),
+                    message=payload.get("message", "Alarm triggered"),
+                )
+                db.add(alarm)
+
+            db.commit()
 
             # Broadcast to real-time WebSockets
             if self.ws_broadcast_callback and self.loop:
@@ -90,10 +119,25 @@ class MQTTService:
                 )
 
         except Exception as e:
-            logger.error(f"Error processing MQTT message: {e}")
+            if db is not None:
+                db.rollback()
+            logger.exception("Error processing MQTT message: %s", e)
+        finally:
+            if db is not None:
+                db.close()
+
+    @staticmethod
+    def _finite_number(payload, field):
+        value = payload.get(field, 0.0)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"Telemetry field {field!r} must be a number")
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError(f"Telemetry field {field!r} must be finite")
+        return number
 
     def publish_command(self, device_id: str, command_data: dict):
-        topic = f"pumps/{device_id}/cmd"
+        topic = f"medflow/{device_id}/cmd"
         self.client.publish(topic, json.dumps(command_data), qos=1)
         logger.info(f"Published command to {topic}: {command_data}")
 
