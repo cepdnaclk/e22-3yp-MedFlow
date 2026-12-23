@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     MQTT_BROKER_PORT: int = 1883
     JWT_SECRET: str = "change-me-in-production"
     CORS_ORIGINS: str = "*"
+    ENABLE_DEMO_MODE: bool = False
 
     class Config:
         env_file = ".env"

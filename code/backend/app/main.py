@@ -4,19 +4,20 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends, HTTPExcept
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from .database import engine, Base, get_db
+from .database import get_db
 from .models import Device, TelemetryRecord, AlarmRecord
 from .schemas import CommandPayload
 from .mqtt_service import MQTTService
-
-# Auto-create Postgres tables
-Base.metadata.create_all(bind=engine)
+from .api.v1.infusions import router as infusion_sessions_router
+from .api.v1.patients import router as patients_router
 
 app = FastAPI(
     title="Smart Infusion Pump IoT Platform",
     description="Real-time monitoring, telemetry logging, and command API for ESP32-S3 Infusion Pumps",
     version="1.0.0"
 )
+app.include_router(patients_router)
+app.include_router(infusion_sessions_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -105,11 +106,14 @@ def get_device_alarms(device_id: str, limit: int = 20, db: Session = Depends(get
 
 @app.post("/api/devices/{device_id}/command")
 def send_command(device_id: str, payload: CommandPayload):
-    cmd_data = {
-        "command": payload.command,
-        "param": payload.param,
-        "issued_by": payload.issued_by
-    }
+    if payload.command.upper() == "STOP":
+        cmd_data = {"action": "stop"}
+    else:
+        cmd_data = {
+            "command": payload.command,
+            "param": payload.param,
+            "issued_by": payload.issued_by
+        }
     mqtt_service.publish_command(device_id, cmd_data)
     return {"status": "Command dispatched", "target": device_id, "command": cmd_data}
 

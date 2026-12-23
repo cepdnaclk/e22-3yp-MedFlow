@@ -2,12 +2,13 @@ version: '3.8'
 
 services:
   # =======================================================
-  # 1. PostgreSQL Database (Telemetry & Event Store)
+  # 1. PostgreSQL + TimescaleDB (Telemetry & Event Store)
   # =======================================================
   postgres:
-    image: postgres:16-alpine
+    image: timescale/timescaledb:latest-pg16
     container_name: infusion_postgres
     restart: unless-stopped
+    command: ["postgres", "-c", "shared_preload_libraries=timescaledb"]
     environment:
       POSTGRES_DB: infusion_iot
       POSTGRES_USER: iot_admin
@@ -55,6 +56,7 @@ services:
       DATABASE_URL: postgresql://iot_admin:secure_password123@postgres:5432/infusion_iot
       MQTT_BROKER_HOST: mosquitto
       MQTT_BROKER_PORT: 1883
+      ENABLE_DEMO_MODE: "true"
     ports:
       - "8000:8000"   # REST API & WebSocket Endpoint
 
