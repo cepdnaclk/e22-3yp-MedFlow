@@ -7,6 +7,9 @@ import {
   Gauge,
   Menu,
   Moon,
+  Pause,
+  Play,
+  RotateCcw,
   Syringe,
   Sun,
   X,
@@ -19,6 +22,9 @@ import type { InfusionSession } from './types/infusion';
 type View = 'dashboard' | 'events' | 'infusions';
 type Theme = 'dark' | 'light';
 type EventLevel = 'info' | 'warning' | 'critical';
+type ExperienceMode = 'basic' | 'advanced';
+type EventFilter = 'all' | 'warning' | 'critical';
+type ChartWindow = 15 | 30 | 60;
 
 interface Telemetry {
   pump_id?: string;
@@ -36,6 +42,7 @@ interface Pump {
   telemetry: Telemetry | null;
   history: Array<{ time: string; force: number }>;
   lastState: string;
+  simulated?: boolean;
 }
 
 interface DashboardEvent {
@@ -51,6 +58,8 @@ const OCCLUSION_LIMIT_N = OCCLUSION_LIMIT_G * GRAMS_TO_NEWTONS;
 const MAX_STROKE_CM = 10.5;
 const MAX_CHART_POINTS = 60;
 const THEME_STORAGE_KEY = 'medflow_theme';
+const EXPERIENCE_MODE_STORAGE_KEY = 'medflow_experience_mode';
+const SIMULATED_PUMP_ID = 'DEMO-PUMP-01';
 
 function getInitialView(): View {
   const hash = window.location.hash.slice(1);
@@ -67,6 +76,12 @@ function getInitialTheme(): Theme {
       : 'dark';
   document.documentElement.dataset.theme = theme;
   return theme;
+}
+
+function getInitialExperienceMode(): ExperienceMode {
+  return window.localStorage.getItem(EXPERIENCE_MODE_STORAGE_KEY) === 'advanced'
+    ? 'advanced'
+    : 'basic';
 }
 
 function finiteNumber(value: unknown): number {
@@ -112,6 +127,7 @@ function getStateEvent(state: string, pumpId: string): { level: EventLevel; mess
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [experienceMode, setExperienceMode] = useState<ExperienceMode>(getInitialExperienceMode);
   const [view, setView] = useState<View>(getInitialView);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -122,14 +138,24 @@ export default function App() {
   const [now, setNow] = useState(() => new Date());
   const [activeSession, setActiveSession] = useState<InfusionSession | null>(null);
   const [pendingStopPumpId, setPendingStopPumpId] = useState<string | null>(null);
+  const [demoSimulation, setDemoSimulation] = useState(false);
+  const [demoPaused, setDemoPaused] = useState(false);
+  const [eventFilter, setEventFilter] = useState<EventFilter>('all');
+  const [chartWindow, setChartWindow] = useState<ChartWindow>(60);
   const pumpsRef = useRef<Record<string, Pump>>({});
   const clientRef = useRef<ReturnType<typeof mqtt.connect> | null>(null);
   const stopDialogRef = useRef<HTMLDialogElement | null>(null);
+  const pumpBeforeDemoRef = useRef<string | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
+
+  useEffect(() => {
+    window.localStorage.setItem(EXPERIENCE_MODE_STORAGE_KEY, experienceMode);
+    document.documentElement.dataset.mode = experienceMode;
+  }, [experienceMode]);
 
   useEffect(() => {
     const syncViewFromLocation = () => {
@@ -187,7 +213,7 @@ export default function App() {
     client.on('message', (topic, payload) => {
       const [root, pumpId, kind] = topic.split('/');
       if (root !== 'medflow' || !pumpId || !kind) return;
-      if (pumpId === DEMO_PUMP_ID) return;
+      if (pumpId === DEMO_PUMP_ID || pumpId === SIMULATED_PUMP_ID) return;
 
       if (kind === 'status') {
         const status = payload.toString().trim() === 'online' ? 'online' : 'offline';
@@ -243,6 +269,54 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!demoSimulation) return undefined;
+
+    let sampleIndex = 0;
+    const updateDemoTelemetry = () => {
+      sampleIndex += 1;
+      const previous = pumpsRef.current[SIMULATED_PUMP_ID];
+      const previousDelivered = previous?.telemetry?.delivered_ml ?? 0;
+      const deliveredMl = demoPaused
+        ? previousDelivered
+        : Math.min(previousDelivered + 0.08, 36);
+      const state = demoPaused ? 'PAUSED' : deliveredMl >= 36 ? 'READY' : 'PUSHING';
+      const telemetry: Telemetry = {
+        pump_id: SIMULATED_PUMP_ID,
+        state,
+        flow_ml_min: state === 'PUSHING' ? 2.4 : 0,
+        delivered_ml: deliveredMl,
+        pos_cm: Number((deliveredMl / 50 * MAX_STROKE_CM).toFixed(2)),
+        load_g: Number((1700 + Math.sin(sampleIndex / 4) * 90).toFixed(1)),
+        battery_mv: 3920,
+      };
+      const history = [
+        ...(previous?.history ?? []),
+        {
+          time: new Date().toLocaleTimeString('en-GB'),
+          force: Number((telemetry.load_g * GRAMS_TO_NEWTONS).toFixed(3)),
+        },
+      ].slice(-MAX_CHART_POINTS);
+      const nextPumps = {
+        ...pumpsRef.current,
+        [SIMULATED_PUMP_ID]: {
+          id: SIMULATED_PUMP_ID,
+          status: 'online' as const,
+          telemetry,
+          history,
+          lastState: state,
+          simulated: true,
+        },
+      };
+      pumpsRef.current = nextPumps;
+      setPumps(nextPumps);
+    };
+
+    updateDemoTelemetry();
+    const timer = window.setInterval(updateDemoTelemetry, 1000);
+    return () => window.clearInterval(timer);
+  }, [demoPaused, demoSimulation]);
+
+  useEffect(() => {
     const dialog = stopDialogRef.current;
     if (pendingStopPumpId) {
       if (dialog && !dialog.open) dialog.showModal();
@@ -263,7 +337,9 @@ export default function App() {
   const isWarning = state === 'PAUSED';
   const battery = telemetry?.battery_mv;
   const chartData = selectedPump?.history ?? [];
-  const canEmergencyStop = connected && selectedPump?.status === 'online';
+  const canEmergencyStop = connected && selectedPump?.status === 'online' && !selectedPump.simulated;
+  const visibleEvents = events.filter((event) => eventFilter === 'all' || event.level === eventFilter);
+  const visibleChartData = chartData.slice(-chartWindow);
 
   const selectView = (nextView: View) => {
     const nextHash = nextView === 'dashboard' ? '' : `#${nextView}`;
@@ -278,11 +354,42 @@ export default function App() {
     setSidebarOpen(false);
   };
 
+  const startDemoSimulation = () => {
+    pumpBeforeDemoRef.current = selectedPumpId;
+    setDemoPaused(false);
+    setDemoSimulation(true);
+    setSelectedPumpId(SIMULATED_PUMP_ID);
+    addEvent('info', 'DEMO: Started synthetic telemetry. No physical pump is connected.');
+  };
+
+  const stopDemoSimulation = () => {
+    const realPumps = Object.fromEntries(
+      Object.entries(pumpsRef.current).filter(([pumpId]) => pumpId !== SIMULATED_PUMP_ID),
+    );
+    pumpsRef.current = realPumps;
+    setPumps(realPumps);
+    setDemoSimulation(false);
+    setDemoPaused(false);
+    setSelectedPumpId((current) => {
+      if (current !== SIMULATED_PUMP_ID) return current;
+      const previousPump = pumpBeforeDemoRef.current;
+      return previousPump && realPumps[previousPump]
+        ? previousPump
+        : Object.keys(realPumps).sort()[0] ?? null;
+    });
+    addEvent('info', 'DEMO: Stopped synthetic telemetry.');
+  };
+
+  const toggleDemoPause = () => {
+    setDemoPaused((paused) => !paused);
+    addEvent('info', `DEMO: Synthetic telemetry ${demoPaused ? 'resumed' : 'paused'}.`);
+  };
+
   const addManualPump = () => {
     const id = manualPumpId.trim();
     if (!id) return;
-    if (id === DEMO_PUMP_ID) {
-      addEvent('warning', 'That pump ID is reserved for demo sessions.');
+    if (id === DEMO_PUMP_ID || id === SIMULATED_PUMP_ID) {
+      addEvent('warning', 'That pump ID is reserved for demo use.');
       setManualPumpId('');
       return;
     }
@@ -298,6 +405,10 @@ export default function App() {
   };
 
   const requestEmergencyStop = () => {
+    if (selectedPump?.simulated) {
+      addEvent('warning', 'DEMO: Commands are disabled for simulated telemetry.');
+      return;
+    }
     if (!selectedPumpId || selectedPump?.status !== 'online') {
       addEvent('warning', 'Select an online pump before requesting an emergency stop.');
       return;
@@ -314,7 +425,12 @@ export default function App() {
     const client = clientRef.current;
     if (!pumpId) return;
 
-    if (!connected || !client?.connected || pumpsRef.current[pumpId]?.status !== 'online') {
+    if (
+      !connected
+      || !client?.connected
+      || pumpsRef.current[pumpId]?.status !== 'online'
+      || pumpsRef.current[pumpId]?.simulated
+    ) {
       addEvent('critical', `${pumpId}: Emergency stop was not sent because the pump or MQTT connection is unavailable.`);
       setPendingStopPumpId(null);
       return;
@@ -380,6 +496,40 @@ export default function App() {
         </div>
       </header>
 
+      <div className="workspace-toolbar">
+        <nav className="workspace-nav" aria-label="Main views">
+          <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => selectView('dashboard')}>Dashboard</button>
+          <button className={view === 'infusions' ? 'active' : ''} type="button" onClick={() => selectView('infusions')}>Infusion sessions</button>
+          <button className={view === 'events' ? 'active' : ''} type="button" onClick={() => selectView('events')}>Event log</button>
+        </nav>
+        <div className="experience-switch" role="group" aria-label="Interface mode">
+          <span>Mode</span>
+          <button
+            type="button"
+            aria-pressed={experienceMode === 'basic'}
+            className={experienceMode === 'basic' ? 'active' : ''}
+            onClick={() => setExperienceMode('basic')}
+          >
+            Basic
+          </button>
+          <button
+            type="button"
+            aria-pressed={experienceMode === 'advanced'}
+            className={experienceMode === 'advanced' ? 'active' : ''}
+            onClick={() => setExperienceMode('advanced')}
+          >
+            Advanced
+          </button>
+        </div>
+      </div>
+
+      {demoSimulation && (
+        <div className="demo-banner" role="status">
+          <Activity size={17} aria-hidden="true" />
+          <span><strong>SIMULATION ONLY</strong> — {SIMULATED_PUMP_ID} is synthetic data; no physical pump is connected and commands are disabled.</span>
+        </div>
+      )}
+
       <div
         className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
         aria-hidden="true"
@@ -418,7 +568,7 @@ export default function App() {
       )}
 
       {view === 'dashboard' ? (
-        <main className="page">
+        <main className={`page dashboard-page ${experienceMode}`}>
           <section className="fleet-bar" aria-label="Pump fleet">
             <div className="fleet-list">
               {pumpIds.length === 0 ? (
@@ -431,9 +581,10 @@ export default function App() {
                     key={pumpId}
                     type="button"
                     onClick={() => setSelectedPumpId(pumpId)}
+                    title={pump.simulated ? 'Synthetic demo telemetry; no physical pump connected.' : `Select ${pumpId}`}
                   >
                     <span className={`pump-dot ${pump.status}`} />
-                    <b>{pumpId}</b>
+                    <b>{pump.simulated ? `DEMO · ${pumpId}` : pumpId}</b>
                     <span className={`pump-state ${pump.telemetry?.state ?? 'WAIT'}`}>{displayState(pump.telemetry?.state)}</span>
                   </button>
                 );
@@ -448,6 +599,23 @@ export default function App() {
               />
               <button type="submit">Select Pump</button>
             </form>
+            <div className="demo-simulator-controls">
+              {!demoSimulation ? (
+                <button className="demo-start-button" type="button" onClick={startDemoSimulation}>
+                  <Play size={15} aria-hidden="true" /> Start demo data
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={toggleDemoPause}>
+                    {demoPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+                    {demoPaused ? 'Resume demo' : 'Pause demo'}
+                  </button>
+                  <button className="demo-stop-button" type="button" onClick={stopDemoSimulation}>
+                    <RotateCcw size={15} aria-hidden="true" /> Stop demo
+                  </button>
+                </>
+              )}
+            </div>
           </section>
 
           <section className="kpi-grid" aria-label="Pump readings">
@@ -501,16 +669,51 @@ export default function App() {
             )}
           </section>
 
+          {experienceMode === 'basic' ? (
+            <section className="card basic-quick-panel">
+              <div className="basic-quick-heading">
+                <div>
+                  <div className="card-title">Quick actions</div>
+                  <p className="kpi-sub">Open patient sessions or review recent system events.</p>
+                </div>
+                <span className={`session-status ${selectedPump?.status === 'online' ? 'running' : 'none'}`}>
+                  {selectedPump?.simulated ? 'Demo data' : selectedPump?.status ?? 'No pump'}
+                </span>
+              </div>
+              <div className="basic-quick-actions">
+                <button type="button" onClick={() => selectView('infusions')}>Open infusion sessions</button>
+                <button type="button" onClick={() => selectView('events')}>Review event log ({events.length})</button>
+              </div>
+              <p className="basic-latest-event">
+                {events[0] ? `Latest event · ${events[0].time} · ${events[0].message}` : 'No system events yet.'}
+              </p>
+            </section>
+          ) : (
           <section className="main-grid">
             <article className="card chart-card">
-              <div className="card-title">Load Cell — Live Waveform</div>
+              <div className="chart-card-heading">
+                <div className="card-title">Load Cell — Live Waveform</div>
+                <div className="chart-window-control" role="group" aria-label="Chart sample window">
+                  {([15, 30, 60] as const).map((count) => (
+                    <button
+                      type="button"
+                      key={count}
+                      className={chartWindow === count ? 'active' : ''}
+                      aria-pressed={chartWindow === count}
+                      onClick={() => setChartWindow(count)}
+                    >
+                      {count} points
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="chart-series-legend" aria-label="Chart series">
                 <span><i className="chart-series-line" />Load Force (N)</span>
                 <span><i className="chart-series-limit" />Overload Limit</span>
               </div>
               <div className="chart-wrap">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} margin={{ top: 16, right: 12, bottom: 4, left: 0 }}>
+                  <LineChart data={visibleChartData} margin={{ top: 16, right: 12, bottom: 4, left: 0 }}>
                     <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                     <XAxis
                       dataKey="time"
@@ -566,7 +769,9 @@ export default function App() {
                 disabled={!canEmergencyStop}
                 onClick={requestEmergencyStop}
                 title={
-                  !connected
+                  selectedPump?.simulated
+                    ? 'Emergency stop is disabled for simulated data.'
+                    : !connected
                     ? 'Connect to Mosquitto to enable emergency stop.'
                     : !selectedPump || selectedPump.status !== 'online'
                       ? 'Select an online pump to enable emergency stop.'
@@ -577,11 +782,16 @@ export default function App() {
                 Emergency Stop
               </button>
               <p className="emergency-stop-hint">
-                {canEmergencyStop ? `Targets ${selectedPumpId} only.` : 'Select an online pump and connect to Mosquitto.'}
+                {selectedPump?.simulated
+                  ? 'Simulation only. Pump commands are disabled.'
+                  : canEmergencyStop
+                    ? `Targets ${selectedPumpId} only.`
+                    : 'Select an online pump and connect to Mosquitto.'}
               </p>
               <p className="read-only-note">Telemetry and outputs are read-only. Emergency Stop sends a command to the selected pump.</p>
             </article>
           </section>
+          )}
         </main>
       ) : view === 'events' ? (
         <main className="page event-page">
@@ -591,13 +801,26 @@ export default function App() {
                 <div className="card-title">Event Log</div>
                 <p className="kpi-sub">MQTT connection, pump state changes, and warnings</p>
               </div>
-              <span className="event-count">{events.length} events</span>
+              <span className="event-count">{visibleEvents.length} / {events.length} events</span>
             </div>
-            {events.length === 0 ? (
-              <div className="empty-events">No events recorded this session.</div>
+            <div className="event-filter-control" role="group" aria-label="Filter events">
+              {(['all', 'warning', 'critical'] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={eventFilter === filter ? 'active' : ''}
+                  aria-pressed={eventFilter === filter}
+                  onClick={() => setEventFilter(filter)}
+                >
+                  {filter === 'all' ? 'All' : filter === 'warning' ? 'Warnings' : 'Critical'}
+                </button>
+              ))}
+            </div>
+            {visibleEvents.length === 0 ? (
+              <div className="empty-events">{events.length === 0 ? 'No events recorded this session.' : 'No events match this filter.'}</div>
             ) : (
               <div className="event-list" role="log" aria-live="polite">
-                {events.map((event) => (
+                {visibleEvents.map((event) => (
                   <article className={`event-row ${event.level}`} key={event.id}>
                     <time>{event.time}</time>
                     <span className="event-indicator" />
@@ -613,8 +836,8 @@ export default function App() {
       <main className="page infusion-page" hidden={view !== 'infusions'}>
         <InfusionWorkspace
           pumpId={selectedPumpId}
-          pumpOnline={selectedPump?.status === 'online'}
-          pumpState={telemetry?.state ?? null}
+          pumpOnline={selectedPump?.status === 'online' && !selectedPump.simulated}
+          pumpState={selectedPump?.simulated ? null : telemetry?.state ?? null}
           deliveredMl={delivered}
           activeSession={activeSession}
           onActiveSessionChange={setActiveSession}

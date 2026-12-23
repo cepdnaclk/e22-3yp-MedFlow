@@ -218,6 +218,94 @@ button {
   outline-offset: 2px;
 }
 
+.workspace-toolbar {
+  display: flex;
+  width: min(100%, 1300px);
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 auto;
+  padding: 12px 28px 0;
+}
+
+.workspace-nav,
+.experience-switch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.workspace-nav button,
+.experience-switch button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.workspace-nav button:hover,
+.experience-switch button:hover {
+  color: var(--text-primary);
+}
+
+.workspace-nav button.active,
+.experience-switch button.active {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 6px var(--shadow-color);
+}
+
+.workspace-nav button:focus-visible,
+.experience-switch button:focus-visible,
+.demo-simulator-controls button:focus-visible,
+.basic-quick-actions button:focus-visible,
+.chart-window-control button:focus-visible,
+.event-filter-control button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.experience-switch {
+  margin-left: auto;
+}
+
+.experience-switch > span {
+  padding: 0 7px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.demo-banner {
+  display: flex;
+  width: min(calc(100% - 56px), 1244px);
+  align-items: center;
+  gap: 10px;
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  border: 1px solid var(--warning-border);
+  border-radius: 9px;
+  background: var(--warning-soft);
+  color: var(--text-warning);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.demo-banner strong {
+  letter-spacing: 0.04em;
+}
+
 .clock-display {
   font-variant-numeric: tabular-nums;
 }
@@ -376,6 +464,96 @@ button {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--card);
+}
+
+.demo-simulator-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.demo-simulator-controls button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--warning-border);
+  border-radius: 7px;
+  background: var(--warning-soft);
+  color: var(--text-warning);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.demo-simulator-controls .demo-stop-button {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+.pump-pill.simulated {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+
+.dashboard-page.basic .kpi-card {
+  min-height: 138px;
+  padding: 24px;
+}
+
+.dashboard-page.basic .kpi-value {
+  font-size: 2.45rem;
+}
+
+.basic-quick-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.basic-quick-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.basic-quick-heading .card-title {
+  margin-bottom: 4px;
+}
+
+.basic-quick-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.basic-quick-actions button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.basic-quick-actions button:hover {
+  border-color: var(--accent);
+  background: var(--blue-soft);
+}
+
+.basic-latest-event {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 
 .fleet-list {
@@ -638,6 +816,44 @@ button {
   min-height: 430px;
 }
 
+.chart-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart-window-control,
+.event-filter-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.chart-window-control button,
+.event-filter-control button {
+  min-height: 28px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.67rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.chart-window-control button.active,
+.event-filter-control button.active {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text-primary);
+}
+
 .chart-wrap {
   width: 100%;
   height: 240px;
@@ -851,6 +1067,11 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+.event-filter-control {
+  width: fit-content;
+  margin: 16px 0;
+}
+
 .event-heading .card-title {
   margin-bottom: 5px;
 }
@@ -929,6 +1150,11 @@ button {
     padding: 0 16px;
   }
 
+  .workspace-toolbar {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
   .topbar-right {
     gap: 9px;
   }
@@ -972,6 +1198,34 @@ button {
     gap: 0;
   }
 
+  .workspace-toolbar {
+    gap: 8px;
+    padding: 10px 12px 0;
+  }
+
+  .workspace-nav {
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+
+  .workspace-nav button {
+    flex: 1 0 auto;
+    padding-right: 9px;
+    padding-left: 9px;
+    white-space: nowrap;
+  }
+
+  .experience-switch {
+    margin-left: 0;
+  }
+
+  .demo-banner {
+    width: calc(100% - 24px);
+    align-items: flex-start;
+    font-size: 0.74rem;
+  }
+
   .connection-badge {
     padding: 6px 8px;
     font-size: 0.62rem;
@@ -983,6 +1237,14 @@ button {
 
   .fleet-bar {
     align-items: stretch;
+  }
+
+  .demo-simulator-controls {
+    width: 100%;
+  }
+
+  .demo-simulator-controls button {
+    flex: 1;
   }
 
   .pump-picker input {
@@ -1008,6 +1270,15 @@ button {
 
   .chart-wrap {
     height: 250px;
+  }
+
+  .chart-card-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .chart-window-control {
+    justify-content: space-between;
   }
 
   .event-row {

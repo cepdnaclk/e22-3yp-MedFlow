@@ -16,7 +16,7 @@ A complete end-to-end IoT platform for remote monitoring and control of the **ES
    - **FastAPI (Python)**: MQTT ingestion, REST endpoints, and WebSocket streaming for connected dashboards.
 
 3. **Frontend Dashboard (React + TypeScript + Tailwind)**
-   - MQTT-connected dashboard for pump fleet status, telemetry, warnings, and reported outputs. Dashboard, Event Log, and Infusion Sessions views share one browser tab; the selected section is kept in the URL so it survives refresh and browser back/forward. The header theme switch toggles between light and dark appearances and remembers the selection. Emergency Stop remains a confirmed command for the selected online pump; verify the pump's reported state afterward.
+   - MQTT-connected dashboard for pump fleet status, telemetry, warnings, and reported outputs. Dashboard, Event Log, and Infusion Sessions views share one browser tab; the selected section is kept in the URL so it survives refresh and browser back/forward. The header theme switch toggles between light and dark appearances and remembers the selection. Basic mode presents a simplified live overview and quick actions; Advanced mode adds detailed telemetry charts. The Event Log includes warning and critical filters. A clearly labeled synthetic telemetry demo can be started from the fleet controls. Demo readings are not hardware telemetry, and all pump commands (including Emergency Stop) are disabled for the simulated pump. Emergency Stop for a real online pump remains confirmed; verify the pump's reported state afterward.
    - Patient-linked infusion sessions can be recorded and reviewed from the Infusion Sessions view. Hardware-backed recording requires a selected patient and an active pump reported by telemetry; development demo mode supports synthetic sample sessions without hardware. This feature records session metadata only; it does not start, pause, or stop the pump, and entered medication/rate/volume values are not applied to firmware.
 
 ---
@@ -59,6 +59,8 @@ npm install
 npm run dev
 ```
 Open `http://localhost:5173` in your browser. The dashboard connects to the MQTT WebSocket broker at `ws://localhost:9001` (or the current host on port `9001`) and subscribes to pump telemetry. Emergency Stop is enabled only when the selected pump and broker are online, and requires confirmation before publishing.
+
+Use the **Basic / Advanced** selector to choose the dashboard detail level; the preference is saved in this browser. In Basic mode, the demo pump provides clearly labeled synthetic readings and local start, pause/resume, and stop actions for trying the interface without hardware. The simulated pump never publishes MQTT commands, and its Emergency Stop control is disabled. Switching modes does not change the connected hardware or its state.
 
 ### Patient-linked infusion history
 
