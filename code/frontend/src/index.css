@@ -222,13 +222,11 @@ button {
   display: flex;
   width: min(100%, 1300px);
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  justify-content: flex-end;
   margin: 0 auto;
   padding: 12px 28px 0;
 }
 
-.workspace-nav,
 .experience-switch {
   display: flex;
   align-items: center;
@@ -239,7 +237,6 @@ button {
   background: var(--surface);
 }
 
-.workspace-nav button,
 .experience-switch button {
   min-height: 34px;
   padding: 7px 12px;
@@ -252,12 +249,10 @@ button {
   cursor: pointer;
 }
 
-.workspace-nav button:hover,
 .experience-switch button:hover {
   color: var(--text-primary);
 }
 
-.workspace-nav button.active,
 .experience-switch button.active {
   border-color: var(--border);
   background: var(--card);
@@ -265,7 +260,6 @@ button {
   box-shadow: 0 2px 6px var(--shadow-color);
 }
 
-.workspace-nav button:focus-visible,
 .experience-switch button:focus-visible,
 .demo-simulator-controls button:focus-visible,
 .basic-quick-actions button:focus-visible,
@@ -273,10 +267,6 @@ button {
 .event-filter-control button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.experience-switch {
-  margin-left: auto;
 }
 
 .experience-switch > span {
@@ -1201,23 +1191,6 @@ button {
   .workspace-toolbar {
     gap: 8px;
     padding: 10px 12px 0;
-  }
-
-  .workspace-nav {
-    width: 100%;
-    justify-content: space-between;
-    overflow-x: auto;
-  }
-
-  .workspace-nav button {
-    flex: 1 0 auto;
-    padding-right: 9px;
-    padding-left: 9px;
-    white-space: nowrap;
-  }
-
-  .experience-switch {
-    margin-left: 0;
   }
 
   .demo-banner {

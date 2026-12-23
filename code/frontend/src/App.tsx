@@ -497,11 +497,6 @@ export default function App() {
       </header>
 
       <div className="workspace-toolbar">
-        <nav className="workspace-nav" aria-label="Main views">
-          <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => selectView('dashboard')}>Dashboard</button>
-          <button className={view === 'infusions' ? 'active' : ''} type="button" onClick={() => selectView('infusions')}>Infusion sessions</button>
-          <button className={view === 'events' ? 'active' : ''} type="button" onClick={() => selectView('events')}>Event log</button>
-        </nav>
         <div className="experience-switch" role="group" aria-label="Interface mode">
           <span>Mode</span>
           <button
