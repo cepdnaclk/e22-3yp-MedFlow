@@ -496,27 +496,29 @@ export default function App() {
         </div>
       </header>
 
-      <div className="workspace-toolbar">
-        <div className="experience-switch" role="group" aria-label="Interface mode">
-          <span>Mode</span>
-          <button
-            type="button"
-            aria-pressed={experienceMode === 'basic'}
-            className={experienceMode === 'basic' ? 'active' : ''}
-            onClick={() => setExperienceMode('basic')}
-          >
-            Basic
-          </button>
-          <button
-            type="button"
-            aria-pressed={experienceMode === 'advanced'}
-            className={experienceMode === 'advanced' ? 'active' : ''}
-            onClick={() => setExperienceMode('advanced')}
-          >
-            Advanced
-          </button>
+      {view === 'dashboard' && (
+        <div className="workspace-toolbar">
+          <div className="experience-switch" role="group" aria-label="Interface mode">
+            <span>Mode</span>
+            <button
+              type="button"
+              aria-pressed={experienceMode === 'basic'}
+              className={experienceMode === 'basic' ? 'active' : ''}
+              onClick={() => setExperienceMode('basic')}
+            >
+              Basic
+            </button>
+            <button
+              type="button"
+              aria-pressed={experienceMode === 'advanced'}
+              className={experienceMode === 'advanced' ? 'active' : ''}
+              onClick={() => setExperienceMode('advanced')}
+            >
+              Advanced
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {demoSimulation && (
         <div className="demo-banner" role="status">
