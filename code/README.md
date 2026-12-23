@@ -16,7 +16,7 @@ A complete end-to-end IoT platform for remote monitoring and control of the **ES
    - **FastAPI (Python)**: MQTT ingestion, REST endpoints, and WebSocket streaming for connected dashboards.
 
 3. **Frontend Dashboard (React + TypeScript + Tailwind)**
-   - MQTT-connected dashboard for pump fleet status, telemetry, warnings, and reported outputs. Dashboard, Event Log, and Infusion Sessions views share one browser tab. Emergency Stop remains a confirmed command for the selected online pump; verify the pump's reported state afterward.
+   - MQTT-connected dashboard for pump fleet status, telemetry, warnings, and reported outputs. Dashboard, Event Log, and Infusion Sessions views share one browser tab. The header theme switch toggles between light and dark appearances and remembers the selection. Emergency Stop remains a confirmed command for the selected online pump; verify the pump's reported state afterward.
    - Patient-linked infusion sessions can be recorded and reviewed from the Infusion Sessions view. Hardware-backed recording requires a selected patient and an active pump reported by telemetry; development demo mode supports synthetic sample sessions without hardware. This feature records session metadata only; it does not start, pause, or stop the pump, and entered medication/rate/volume values are not applied to firmware.
 
 ---

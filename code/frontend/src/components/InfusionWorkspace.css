@@ -47,7 +47,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #fcd34d;
+  color: var(--text-warning);
   font-size: 0.86rem;
   font-weight: 700;
 }
@@ -61,7 +61,7 @@
 
 .demo-mode-control p {
   margin: 0;
-  color: #d7c89b;
+  color: var(--text-warning-muted);
   font-size: 0.78rem;
   line-height: 1.45;
 }
@@ -72,7 +72,7 @@
   border: 1px solid rgba(245, 158, 11, 0.55);
   border-radius: 8px;
   background: rgba(245, 158, 11, 0.12);
-  color: #fcd34d;
+  color: var(--text-warning);
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -98,14 +98,14 @@
 
 .patient-picker legend {
   padding: 0 7px;
-  color: #d7e2f0;
+  color: var(--text-high);
   font-size: 0.9rem;
   font-weight: 700;
 }
 
 .required-mark {
   margin-left: 6px;
-  color: #fca5a5;
+  color: var(--text-danger);
   font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -117,14 +117,14 @@
 .new-patient-form label {
   display: grid;
   gap: 7px;
-  color: #a9bad0;
+  color: var(--text-secondary);
   font-size: 0.78rem;
 }
 
 .field-label {
   display: block;
   margin-bottom: 7px;
-  color: #a9bad0;
+  color: var(--text-secondary);
   font-size: 0.78rem;
 }
 
@@ -138,8 +138,8 @@
   border: 1px solid var(--border);
   border-radius: 7px;
   outline: none;
-  background: #0a1422;
-  color: #e2eaf5;
+  background: var(--input-bg);
+  color: var(--text-primary);
 }
 
 .infusion-form input:focus,
@@ -169,8 +169,8 @@
   padding: 11px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: rgba(14, 25, 41, 0.85);
-  color: #a9bad0;
+  background: var(--patient-result-bg);
+  color: var(--text-secondary);
   text-align: left;
   cursor: pointer;
 }
@@ -182,7 +182,7 @@
 
 .patient-results strong,
 .selected-patient strong {
-  color: #edf4ff;
+  color: var(--text-bright);
 }
 
 .patient-results span,
@@ -196,13 +196,13 @@
   padding: 5px 0;
   border: 0;
   background: transparent;
-  color: #93c5fd;
+  color: var(--text-link);
   font-size: 0.8rem;
   cursor: pointer;
 }
 
 .text-button:hover {
-  color: #bfdbfe;
+  color: var(--text-link-hover);
   text-decoration: underline;
 }
 
@@ -225,7 +225,7 @@
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: rgba(8, 14, 26, 0.5);
+  background: var(--history-panel-bg);
 }
 
 .new-patient-form button,
@@ -236,7 +236,7 @@
   border: 1px solid rgba(59, 130, 246, 0.45);
   border-radius: 7px;
   background: rgba(59, 130, 246, 0.16);
-  color: #dbeafe;
+  color: var(--text-button);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
@@ -280,12 +280,12 @@
 
 .form-feedback {
   margin: 12px 0 0;
-  color: #fbbf24;
+  color: var(--text-warning);
   font-size: 0.82rem;
 }
 
 .form-feedback.error {
-  color: #fca5a5;
+  color: var(--text-danger);
 }
 
 .active-session-details {
@@ -303,7 +303,7 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  color: #dbe5f2;
+  color: var(--text-high);
   font-size: 0.82rem;
   overflow-wrap: anywhere;
 }
@@ -331,7 +331,7 @@
 .session-update-row .secondary-action {
   border-color: rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.12);
-  color: #fde68a;
+  color: var(--text-warning);
 }
 
 .session-status {
@@ -341,7 +341,7 @@
   padding: 5px 9px;
   border: 1px solid rgba(107, 131, 160, 0.35);
   border-radius: 999px;
-  color: #b6c4d6;
+  color: var(--text-status);
   font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -351,26 +351,26 @@
 .session-status.running {
   border-color: rgba(34, 197, 94, 0.35);
   background: rgba(34, 197, 94, 0.1);
-  color: #86efac;
+  color: var(--text-success);
 }
 
 .session-status.paused {
   border-color: rgba(245, 158, 11, 0.35);
   background: rgba(245, 158, 11, 0.1);
-  color: #fde68a;
+  color: var(--text-warning);
 }
 
 .session-status.alarmed,
 .session-status.stopped {
   border-color: rgba(239, 68, 68, 0.35);
   background: rgba(239, 68, 68, 0.1);
-  color: #fca5a5;
+  color: var(--text-danger);
 }
 
 .session-status.completed {
   border-color: rgba(59, 130, 246, 0.35);
   background: rgba(59, 130, 246, 0.1);
-  color: #bfdbfe;
+  color: var(--text-link-hover);
 }
 
 .history-filters {
@@ -407,7 +407,7 @@
 }
 
 .history-table td {
-  color: #d7e2f0;
+  color: var(--text-high);
 }
 
 .patient-id-cell {
@@ -428,7 +428,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 9px;
-  background: rgba(8, 14, 26, 0.5);
+  background: var(--history-panel-bg);
 }
 
 .active-patient-card {
@@ -439,12 +439,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  color: #c6d4e5;
+  color: var(--text-high);
   font-size: 0.82rem;
 }
 
 .active-patient-summary strong {
-  color: #edf4ff;
+  color: var(--text-bright);
 }
 
 .active-patient-summary span {

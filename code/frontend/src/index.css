@@ -4,10 +4,101 @@
 
 :root {
   font-family: "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
   color: #e2eaf5;
   background: #080e1a;
+  --page-bg: #080e1a;
+  --text-primary: #e2eaf5;
+  --text-bright: #edf4ff;
+  --text-high: #dbe5f2;
+  --text-secondary: #a9bad0;
+  --text-link: #93c5fd;
+  --text-link-hover: #bfdbfe;
+  --text-neutral: #9aaac0;
+  --text-status: #b6c4d6;
+  --text-warning: #fcd34d;
+  --text-danger: #fca5a5;
+  --text-success: #86efac;
+  --text-warning-muted: #d7c89b;
+  --text-button: #dbeafe;
+  --surface: #0e1929;
+  --card: #131f30;
+  --border: #1e3048;
+  --muted: #6b83a0;
+  --accent: #3b82f6;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --input-bg: #0a1422;
+  --subtle-bg: #24364d;
+  --patient-result-bg: rgba(14, 25, 41, 0.85);
+  --history-panel-bg: rgba(8, 14, 26, 0.5);
+  --blue-soft: rgba(59, 130, 246, 0.12);
+  --blue-soft-strong: rgba(59, 130, 246, 0.16);
+  --warning-soft: rgba(245, 158, 11, 0.12);
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  --event-separator: rgba(30, 48, 72, 0.7);
+  --overlay: rgba(0, 0, 0, 0.58);
+  --dialog-overlay: rgba(0, 0, 0, 0.72);
+  --shadow-color: rgba(0, 0, 0, 0.3);
+  --danger-border: rgba(239, 68, 68, 0.3);
+  --danger-focus: #fca5a5;
+  --dialog-shadow: rgba(0, 0, 0, 0.6);
+  --warning-border: rgba(245, 158, 11, 0.55);
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-axis: #24364d;
+  --chart-label: #7187a2;
+  --chart-tooltip-bg: #0e1929;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  color: #172033;
+  background: #f3f6fb;
+  --page-bg: #f3f6fb;
+  --text-primary: #172033;
+  --text-bright: #172033;
+  --text-high: #263449;
+  --text-secondary: #53647b;
+  --text-link: #185abd;
+  --text-link-hover: #10458f;
+  --text-neutral: #53647b;
+  --text-status: #53647b;
+  --text-warning: #805500;
+  --text-danger: #a51d24;
+  --text-success: #166534;
+  --text-warning-muted: #684b15;
+  --text-button: #184a92;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --border: #d6deea;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --green: #15803d;
+  --amber: #b45309;
+  --red: #dc2626;
+  --input-bg: #ffffff;
+  --subtle-bg: #e2e8f0;
+  --patient-result-bg: #ffffff;
+  --history-panel-bg: #f7f9fc;
+  --blue-soft: rgba(37, 99, 235, 0.08);
+  --blue-soft-strong: rgba(37, 99, 235, 0.12);
+  --warning-soft: rgba(180, 83, 9, 0.1);
+  --danger-soft: rgba(220, 38, 38, 0.08);
+  --event-separator: rgba(100, 116, 139, 0.25);
+  --overlay: rgba(15, 23, 42, 0.35);
+  --dialog-overlay: rgba(15, 23, 42, 0.45);
+  --shadow-color: rgba(15, 23, 42, 0.12);
+  --danger-border: rgba(220, 38, 38, 0.25);
+  --danger-focus: #b91c1c;
+  --dialog-shadow: rgba(15, 23, 42, 0.2);
+  --warning-border: rgba(180, 83, 9, 0.45);
+  --chart-grid: rgba(100, 116, 139, 0.2);
+  --chart-axis: #d6deea;
+  --chart-label: #64748b;
+  --chart-tooltip-bg: #ffffff;
 }
 
 * {
@@ -18,7 +109,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: #080e1a;
+  background: var(--page-bg);
 }
 
 button,
@@ -32,15 +123,8 @@ button {
 
 .medflow-app {
   min-height: 100vh;
-  color: #e2eaf5;
-  --surface: #0e1929;
-  --card: #131f30;
-  --border: #1e3048;
-  --muted: #6b83a0;
-  --accent: #3b82f6;
-  --green: #22c55e;
-  --amber: #f59e0b;
-  --red: #ef4444;
+  color: var(--text-primary);
+  background: var(--page-bg);
 }
 
 .topbar {
@@ -108,7 +192,30 @@ button {
 }
 
 .selected-pump b {
-  color: #e2eaf5;
+  color: var(--text-primary);
+}
+
+.theme-toggle {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  background: var(--blue-soft);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .clock-display {
@@ -120,10 +227,10 @@ button {
   align-items: center;
   gap: 7px;
   padding: 6px 10px;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid var(--danger-border);
   border-radius: 999px;
-  background: rgba(239, 68, 68, 0.12);
-  color: #fca5a5;
+  background: var(--danger-soft);
+  color: var(--text-danger);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -131,8 +238,8 @@ button {
 }
 
 .connection-badge.online {
-  border-color: rgba(34, 197, 94, 0.3);
-  background: rgba(34, 197, 94, 0.12);
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
   color: var(--green);
 }
 
@@ -167,7 +274,7 @@ button {
 .sidebar-toggle:hover,
 .sidebar-close:hover {
   border-color: var(--accent);
-  background: rgba(59, 130, 246, 0.12);
+  background: var(--blue-soft);
 }
 
 .sidebar-backdrop {
@@ -175,7 +282,7 @@ button {
   z-index: 250;
   inset: 0;
   visibility: hidden;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--overlay);
   opacity: 0;
   transition: opacity 0.22s, visibility 0s linear 0.22s;
 }
@@ -195,7 +302,7 @@ button {
   overflow-y: auto;
   border-right: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: 16px 0 48px rgba(0, 0, 0, 0.3);
+  box-shadow: 16px 0 48px var(--shadow-color);
   transform: translateX(-105%);
   visibility: hidden;
   transition: transform 0.22s ease, visibility 0s linear 0.22s;
@@ -238,7 +345,7 @@ button {
 .sidebar-nav button:hover,
 .sidebar-nav button.active {
   border-color: var(--border);
-  background: rgba(59, 130, 246, 0.12);
+  background: var(--blue-soft);
 }
 
 .sidebar-toggle:focus-visible,
@@ -286,7 +393,7 @@ button {
 }
 
 .fleet-empty code {
-  color: #93c5fd;
+  color: var(--text-link);
 }
 
 .pump-pill {
@@ -303,7 +410,7 @@ button {
 
 .pump-pill.active {
   border-color: var(--accent);
-  background: rgba(59, 130, 246, 0.16);
+  background: var(--blue-soft-strong);
 }
 
 .pump-dot.offline {
@@ -313,7 +420,7 @@ button {
 .pump-state {
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--blue-soft);
   color: var(--muted);
   font-size: 0.65rem;
   font-weight: 700;
@@ -329,7 +436,7 @@ button {
 
 .pump-state.OVERLOAD,
 .pump-state.MAX-LIMIT {
-  color: #fca5a5;
+  color: var(--text-danger);
 }
 
 .pump-picker {
@@ -345,7 +452,7 @@ button {
   border-radius: 7px;
   outline: none;
   background: var(--surface);
-  color: #e2eaf5;
+  color: var(--text-primary);
 }
 
 .pump-picker button {
@@ -414,7 +521,7 @@ button {
 }
 
 .state-ready {
-  color: #9aaac0;
+  color: var(--text-neutral);
 }
 
 .kpi-unit,
@@ -458,7 +565,7 @@ button {
 }
 
 .ring-track {
-  stroke: #24364d;
+  stroke: var(--subtle-bg);
 }
 
 .ring-progress {
@@ -482,7 +589,7 @@ button {
   margin-top: 13px;
   overflow: hidden;
   border-radius: 4px;
-  background: #24364d;
+  background: var(--subtle-bg);
 }
 
 .progress-fill {
@@ -498,9 +605,9 @@ button {
   justify-content: center;
   gap: 12px;
   padding: 14px 24px;
-  border-bottom: 2px solid rgba(245, 158, 11, 0.55);
-  background: rgba(245, 158, 11, 0.12);
-  color: #fcd34d;
+  border-bottom: 2px solid var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--text-warning);
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -511,8 +618,8 @@ button {
 
 .alarm-banner.critical {
   border-bottom-color: var(--red);
-  background: linear-gradient(90deg, rgba(239, 68, 68, 0.25), rgba(239, 68, 68, 0.12), rgba(239, 68, 68, 0.25));
-  color: #fca5a5;
+  background: var(--danger-soft);
+  color: var(--text-danger);
 }
 
 @keyframes banner-flash {
@@ -572,7 +679,7 @@ button {
 }
 
 .chart-legend b {
-  color: #e2eaf5;
+  color: var(--text-primary);
 }
 
 .chart-legend .limit-value,
@@ -649,7 +756,7 @@ button {
 
 .emergency-stop-button:focus-visible,
 .stop-dialog button:focus-visible {
-  outline: 2px solid #fca5a5;
+  outline: 2px solid var(--danger-focus);
   outline-offset: 3px;
 }
 
@@ -663,15 +770,15 @@ button {
 .stop-dialog {
   width: min(420px, calc(100vw - 32px));
   padding: 26px;
-  border: 1px solid rgba(239, 68, 68, 0.55);
+  border: 1px solid var(--danger-border);
   border-radius: 12px;
   background: var(--card);
-  color: #e2eaf5;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  color: var(--text-primary);
+  box-shadow: 0 20px 60px var(--dialog-shadow);
 }
 
 .stop-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--dialog-overlay);
   backdrop-filter: blur(3px);
 }
 
@@ -683,7 +790,7 @@ button {
   place-items: center;
   border-radius: 50%;
   background: rgba(239, 68, 68, 0.14);
-  color: #fca5a5;
+  color: var(--text-danger);
 }
 
 .stop-dialog h2 {
@@ -699,7 +806,7 @@ button {
 }
 
 .stop-dialog p strong {
-  color: #e2eaf5;
+  color: var(--text-primary);
 }
 
 .stop-dialog-actions {
@@ -755,8 +862,8 @@ button {
 .event-count {
   padding: 5px 9px;
   border-radius: 999px;
-  background: rgba(59, 130, 246, 0.12);
-  color: #93c5fd;
+  background: var(--blue-soft);
+  color: var(--text-link);
   font-size: 0.7rem;
   white-space: nowrap;
 }
@@ -771,7 +878,7 @@ button {
   align-items: baseline;
   gap: 12px;
   padding: 13px 4px;
-  border-bottom: 1px solid rgba(30, 48, 72, 0.7);
+  border-bottom: 1px solid var(--event-separator);
   font-size: 0.84rem;
 }
 
@@ -802,11 +909,11 @@ button {
 }
 
 .event-row.warning p {
-  color: #fcd34d;
+  color: var(--text-warning);
 }
 
 .event-row.critical p {
-  color: #fca5a5;
+  color: var(--text-danger);
 }
 
 .empty-events {

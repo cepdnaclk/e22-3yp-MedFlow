@@ -6,7 +6,9 @@ import {
   Battery,
   Gauge,
   Menu,
+  Moon,
   Syringe,
+  Sun,
   X,
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip } from 'recharts';
@@ -15,6 +17,7 @@ import { DEMO_PUMP_ID } from './types/infusion';
 import type { InfusionSession } from './types/infusion';
 
 type View = 'dashboard' | 'events' | 'infusions';
+type Theme = 'dark' | 'light';
 type EventLevel = 'info' | 'warning' | 'critical';
 
 interface Telemetry {
@@ -47,6 +50,18 @@ const GRAMS_TO_NEWTONS = 9.81 / 1000;
 const OCCLUSION_LIMIT_N = OCCLUSION_LIMIT_G * GRAMS_TO_NEWTONS;
 const MAX_STROKE_CM = 10.5;
 const MAX_CHART_POINTS = 60;
+const THEME_STORAGE_KEY = 'medflow_theme';
+
+function getInitialTheme(): Theme {
+  const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+  const theme: Theme = savedTheme === 'light' || savedTheme === 'dark'
+    ? savedTheme
+    : window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark';
+  document.documentElement.dataset.theme = theme;
+  return theme;
+}
 
 function finiteNumber(value: unknown): number {
   const parsed = Number(value);
@@ -90,6 +105,7 @@ function getStateEvent(state: string, pumpId: string): { level: EventLevel; mess
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [view, setView] = useState<View>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -103,6 +119,11 @@ export default function App() {
   const pumpsRef = useRef<Record<string, Pump>>({});
   const clientRef = useRef<ReturnType<typeof mqtt.connect> | null>(null);
   const stopDialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
 
   const addEvent = (level: EventLevel, message: string) => {
     setEvents((current) => [
@@ -313,6 +334,18 @@ export default function App() {
         <div className="topbar-right">
           <span className="selected-pump">Selected: <b>{selectedPumpId ?? 'none'}</b></span>
           <span className="clock-display">{now.toLocaleTimeString('en-GB')}</span>
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            aria-pressed={theme === 'dark'}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+          >
+            {theme === 'dark'
+              ? <Sun size={18} aria-hidden="true" />
+              : <Moon size={18} aria-hidden="true" />}
+          </button>
           <span className={`connection-badge ${connected ? 'online' : 'offline'}`} title={connected ? 'Connected to Mosquitto' : 'Disconnected from Mosquitto'}>
             <span className="connection-dot" />
             {connected ? 'MQTT LIVE' : 'OFFLINE'}
@@ -451,22 +484,22 @@ export default function App() {
               <div className="chart-wrap">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData} margin={{ top: 16, right: 12, bottom: 4, left: 0 }}>
-                    <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                    <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                     <XAxis
                       dataKey="time"
-                      tick={{ fill: '#7187a2', fontSize: 11 }}
-                      axisLine={{ stroke: '#24364d' }}
+                      tick={{ fill: 'var(--chart-label)', fontSize: 11 }}
+                      axisLine={{ stroke: 'var(--chart-axis)' }}
                       tickLine={false}
                       interval="preserveStartEnd"
                       minTickGap={18}
                     />
-                    <YAxis domain={[0, 50]} tick={{ fill: '#7187a2', fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: 'Force (N)', angle: -90, position: 'insideLeft', fill: '#6b83a0', fontSize: 11 }} />
+                    <YAxis domain={[0, 50]} tick={{ fill: 'var(--chart-label)', fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: 'Force (N)', angle: -90, position: 'insideLeft', fill: 'var(--muted)', fontSize: 11 }} />
                     <Tooltip
                       labelFormatter={(time) => `Time: ${time}`}
-                      contentStyle={{ background: '#0e1929', borderColor: '#1e3048', color: '#e2eaf5' }}
+                      contentStyle={{ background: 'var(--chart-tooltip-bg)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                     />
-                    <ReferenceLine y={OCCLUSION_LIMIT_N} stroke="#ef4444" strokeDasharray="6 4" />
-                    <Line type="monotone" dataKey="force" name="Load Force (N)" stroke="#3b82f6" strokeWidth={2} dot={false} isAnimationActive={false} />
+                    <ReferenceLine y={OCCLUSION_LIMIT_N} stroke="var(--red)" strokeDasharray="6 4" />
+                    <Line type="monotone" dataKey="force" name="Load Force (N)" stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
