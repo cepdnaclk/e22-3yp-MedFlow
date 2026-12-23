@@ -52,6 +52,12 @@ const MAX_STROKE_CM = 10.5;
 const MAX_CHART_POINTS = 60;
 const THEME_STORAGE_KEY = 'medflow_theme';
 
+function getInitialView(): View {
+  const hash = window.location.hash.slice(1);
+  if (hash === 'events' || hash === 'infusions') return hash;
+  return 'dashboard';
+}
+
 function getInitialTheme(): Theme {
   const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
   const theme: Theme = savedTheme === 'light' || savedTheme === 'dark'
@@ -106,7 +112,7 @@ function getStateEvent(state: string, pumpId: string): { level: EventLevel; mess
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [view, setView] = useState<View>('dashboard');
+  const [view, setView] = useState<View>(getInitialView);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [connected, setConnected] = useState(false);
   const [pumps, setPumps] = useState<Record<string, Pump>>({});
@@ -124,6 +130,19 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
+
+  useEffect(() => {
+    const syncViewFromLocation = () => {
+      setView(getInitialView());
+      setSidebarOpen(false);
+    };
+    window.addEventListener('hashchange', syncViewFromLocation);
+    window.addEventListener('popstate', syncViewFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncViewFromLocation);
+      window.removeEventListener('popstate', syncViewFromLocation);
+    };
+  }, []);
 
   const addEvent = (level: EventLevel, message: string) => {
     setEvents((current) => [
@@ -247,6 +266,14 @@ export default function App() {
   const canEmergencyStop = connected && selectedPump?.status === 'online';
 
   const selectView = (nextView: View) => {
+    const nextHash = nextView === 'dashboard' ? '' : `#${nextView}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}${nextHash}`,
+      );
+    }
     setView(nextView);
     setSidebarOpen(false);
   };
