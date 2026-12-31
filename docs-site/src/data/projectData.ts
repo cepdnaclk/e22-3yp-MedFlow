@@ -196,6 +196,6 @@ export const SUPERVISOR = {
   email: 'yasodhav@eng.pdn.ac.lk',
   role: 'Project Supervisor · Dept. of Computer Engineering',
   profile: 'https://people.ce.pdn.ac.lk/staff/academic/yasodha-vimukthi/',
-  linkedin: 'https://www.linkedin.com/in/yashodha-vimukthi-586378137/',
+  linkedin: 'https://www.linkedin.com/in/yasodha-vimukthi',
   photo: 'images/team/supervisor.jpg',
 };
