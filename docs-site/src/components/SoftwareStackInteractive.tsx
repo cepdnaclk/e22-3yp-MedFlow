@@ -26,7 +26,7 @@ const LAYER_DETAILS: Record<
       'Eclipse Mosquitto MQTT broker (TCP :1883 / WS :9001)',
       'PostgreSQL 16 + TimescaleDB telemetry hypertable',
       'Alembic schema migrations on container startup',
-      'REST + WebSocket endpoints & Telegram Bot alerts',
+      'REST + WebSocket endpoints for live ward telemetry & alerts',
     ],
   },
   frontend: {
@@ -125,7 +125,7 @@ export function SoftwareStackInteractive() {
               2. Docker Backend (FastAPI + TimescaleDB)
             </text>
             <text x="190" y="138" textAnchor="middle" fill="#7dd3fc" fontSize="8.5" fontFamily="monospace">
-              Mosquitto · PostgreSQL 16 · Alembic · Telegram
+              Mosquitto · PostgreSQL 16 · Alembic · WebSocket
             </text>
           </g>
 

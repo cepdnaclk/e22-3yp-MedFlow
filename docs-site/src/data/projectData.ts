@@ -90,7 +90,7 @@ export const DESIGN_RATIONALE = [
     accent: 'emerald',
     points: [
       'Pressure-based occlusion threshold (P = F / A) across syringe sizes',
-      'Dual-path alarms (local buzzer/LED + remote Telegram/Web)',
+      'Dual-path alarms (local buzzer/LED + remote Web/Mobile dashboard)',
       'Hardware NC home & end-of-travel endstops',
       'FreeRTOS task watchdog timer (WDT) recovery',
     ],

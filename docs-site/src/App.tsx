@@ -83,7 +83,7 @@ const WORKFLOW_STEPS = [
   {
     step: '04',
     title: 'Live Ward Telemetry',
-    desc: 'Core 0 streams ~1 Hz JSON over MQTT to FastAPI + TimescaleDB, powering the nurse station dashboard and Telegram alerts.',
+    desc: 'Core 0 streams ~1 Hz JSON over MQTT to FastAPI + TimescaleDB, powering the nurse station and mobile dashboards.',
   },
 ];
 
@@ -352,7 +352,7 @@ export default function App() {
             {
               icon: Database,
               title: 'Nurse & Mobile UI',
-              desc: 'Basic/Advanced telemetry views, warning/critical Event Log, patient history, and Telegram alerts.',
+              desc: 'Basic/Advanced telemetry views, warning/critical Event Log, patient infusion history, and live ward alerts.',
             },
           ].map((item, idx) => (
             <Reveal key={item.title} delay={idx * 70}>

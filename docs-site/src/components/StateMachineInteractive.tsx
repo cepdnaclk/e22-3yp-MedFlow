@@ -84,7 +84,7 @@ const STATE_INFO: Record<PumpStateId, StateMeta> = {
     id: 'OCCLUSION',
     group: 'fault',
     motor: 'EMERGENCY STOP',
-    alarm: 'CRITICAL (Buzzer + Red LED + Telegram)',
+    alarm: 'CRITICAL (Buzzer + Red LED + Web Alert)',
     desc: 'Force / Area exceeded P_alarm_threshold. Stepper halted immediately and logged to LittleFS.',
     next: [{ label: 'Acknowledge & Clear', target: 'IDLE' }],
   },
