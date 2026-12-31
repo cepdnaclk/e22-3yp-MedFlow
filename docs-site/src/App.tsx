@@ -28,6 +28,7 @@ import { Esp32PinoutInteractive } from './components/Esp32PinoutInteractive';
 import { KinematicSimulator } from './components/KinematicSimulator';
 import { PowerInfraInteractive } from './components/PowerInfraInteractive';
 import { Preloader } from './components/Preloader';
+import { Pump3DViewer } from './components/Pump3DViewer';
 import { Reveal } from './components/Reveal';
 import { SoftwareStackInteractive } from './components/SoftwareStackInteractive';
 import { StateMachineInteractive } from './components/StateMachineInteractive';
@@ -44,7 +45,7 @@ import {
   TIMELINE_PHASES,
 } from './data/projectData';
 
-type PrototypeTab = 'architecture' | 'pinout' | 'infrastructure' | 'firmware' | 'platform' | 'testing' | 'roadmap';
+type PrototypeTab = 'model3d' | 'pinout' | 'architecture' | 'infrastructure' | 'firmware' | 'platform' | 'testing' | 'roadmap';
 
 const SUCCESS_CRITERIA = [
   '1. Flow Accuracy (±5% gravimetric)',
@@ -88,7 +89,7 @@ const WORKFLOW_STEPS = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<PrototypeTab>('pinout');
+  const [activeTab, setActiveTab] = useState<PrototypeTab>('model3d');
   const [activeSection, setActiveSection] = useState<string>('top');
   const [scrollPct, setScrollPct] = useState(0);
   const [showTop, setShowTop] = useState(false);
@@ -432,6 +433,7 @@ export default function App() {
             <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
               {(
                 [
+                  ['model3d', '3D Prototype'],
                   ['pinout', 'ESP32-S3 Pinout'],
                   ['architecture', 'Architecture & Flow'],
                   ['infrastructure', 'Power & Infra'],
@@ -458,6 +460,8 @@ export default function App() {
 
         {/* Note: Interactive dark-styled technical visualizers inside a crisp dark engineering frame */}
         <div className="rounded-3xl border border-slate-800 bg-slate-950 p-4 sm:p-6 text-slate-100 shadow-xl">
+          {activeTab === 'model3d' && <Pump3DViewer />}
+
           {activeTab === 'architecture' && (
             <div key="architecture" className="animate-tab-in space-y-6">
               {/* 4-Tier System Architecture (Slides 3–7) */}
