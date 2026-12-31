@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { AmbientBackground } from './components/AmbientBackground';
 import { CountUp } from './components/CountUp';
+import { Esp32PinoutInteractive } from './components/Esp32PinoutInteractive';
 import { KinematicSimulator } from './components/KinematicSimulator';
 import { Preloader } from './components/Preloader';
 import { Reveal } from './components/Reveal';
@@ -33,7 +34,6 @@ import {
   ESTIMATED_TOTAL_LKR,
   FAULT_MATRIX,
   INFRASTRUCTURE_ROWS,
-  PINOUT_ROWS,
   PROBLEM_SOLUTION,
   SUPERVISOR,
   TEAM_MEMBERS,
@@ -493,36 +493,7 @@ export default function App() {
           </div>
         </Reveal>
 
-        {activeTab === 'pinout' && (
-          <div key="pinout" className="animate-tab-in overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-800 bg-slate-900/80 text-xs uppercase text-slate-400 font-mono">
-                  <tr>
-                    <th className="px-5 py-3.5">Function</th>
-                    <th className="px-5 py-3.5">ESP32-S3 GPIO</th>
-                    <th className="px-5 py-3.5">Subsystem</th>
-                    <th className="px-5 py-3.5">Notes</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70">
-                  {PINOUT_ROWS.map((row) => (
-                    <tr key={row.fn} className="hover:bg-slate-900/60 transition-colors">
-                      <td className="px-5 py-3 font-medium text-white">{row.fn}</td>
-                      <td className="px-5 py-3 font-mono text-cyan-300">GPIO {row.gpio}</td>
-                      <td className="px-5 py-3">
-                        <span className="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-300">
-                          {row.category}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-slate-400">{row.notes}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+        {activeTab === 'pinout' && <Esp32PinoutInteractive />}
 
         {activeTab === 'infrastructure' && (
           <div key="infrastructure" className="animate-tab-in space-y-4">
