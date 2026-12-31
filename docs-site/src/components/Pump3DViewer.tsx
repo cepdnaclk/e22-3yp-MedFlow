@@ -11,6 +11,8 @@ import {
   Play,
   RotateCcw,
   Sparkles,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 
@@ -209,6 +211,7 @@ export function Pump3DViewer() {
   const [isExploded, setIsExploded] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
   const [occlusion, setOcclusion] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [flowRate, setFlowRate] = useState(35);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
@@ -242,6 +245,70 @@ export function Pump3DViewer() {
     stateRef.current.occlusion = occlusion;
     stateRef.current.flowRate = flowRate;
   }, [selectedId, isInfusing, isExploded, autoRotate, occlusion, flowRate]);
+
+  // Synthesized medical piezo buzzer alarm (Web Audio API) during occlusion
+  useEffect(() => {
+    if (!occlusion || muted) return;
+
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const playBurst = () => {
+      const now = ctx.currentTime;
+      // Smooth clinical IEC 60601-1-8 style hospital infusion pump alarm tone
+      const notes: { freq: number; offset: number; dur: number }[] = [
+        { freq: 523.25, offset: 0.0, dur: 0.14 },  // C5
+        { freq: 659.25, offset: 0.18, dur: 0.14 }, // E5
+        { freq: 783.99, offset: 0.36, dur: 0.18 }, // G5
+        { freq: 783.99, offset: 0.72, dur: 0.14 }, // G5
+        { freq: 1046.5, offset: 0.90, dur: 0.22 }, // C6
+      ];
+
+      notes.forEach(({ freq, offset, dur }) => {
+        const start = now + offset;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, start);
+
+        // Subtle second harmonic for crisp medical monitor timbre
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2, start);
+
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.18, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.14, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        osc1.connect(gain);
+        osc2.connect(subGain);
+        subGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + dur + 0.02);
+        osc2.stop(start + dur + 0.02);
+      });
+    };
+
+    playBurst();
+    const interval = window.setInterval(playBurst, 2200);
+
+    return () => {
+      window.clearInterval(interval);
+      ctx.close().catch(() => {});
+    };
+  }, [occlusion, muted]);
 
   const moveCameraTo = (pos: [number, number, number], target: [number, number, number]) => {
     setAutoRotate(false);
@@ -878,6 +945,18 @@ export function Pump3DViewer() {
             >
               <AlertOctagon className="h-3 w-3" />
               {occlusion ? 'Clear Alarm' : 'Test Occlusion'}
+            </button>
+            <button
+              onClick={() => setMuted((m) => !m)}
+              title={muted ? 'Unmute alarm buzzer' : 'Mute alarm buzzer'}
+              aria-label={muted ? 'Unmute alarm buzzer' : 'Mute alarm buzzer'}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] transition ${
+                muted
+                  ? 'border-slate-700 bg-slate-950 text-slate-500'
+                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300'
+              }`}
+            >
+              {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
             </button>
             <button
               onClick={() => setIsExploded((v) => !v)}
