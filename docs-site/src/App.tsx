@@ -20,13 +20,13 @@ import {
   Radio,
   ShieldCheck,
   Sun,
-  Syringe,
   X,
 } from 'lucide-react';
 import { AmbientBackground } from './components/AmbientBackground';
 import { CountUp } from './components/CountUp';
 import { Esp32PinoutInteractive } from './components/Esp32PinoutInteractive';
 import { KinematicSimulator } from './components/KinematicSimulator';
+import { MedFlowLogo } from './components/MedFlowLogo';
 import { PowerInfraInteractive } from './components/PowerInfraInteractive';
 import { Preloader } from './components/Preloader';
 import { Pump3DViewer } from './components/Pump3DViewer';
@@ -155,15 +155,10 @@ export default function App() {
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 dark:border-slate-800/80 dark:bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1360px] items-center justify-between px-4 py-3.5 sm:px-6">
           <a href="#top" className="flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white dark:text-slate-950 shadow-md shadow-cyan-500/20 transition-transform duration-300 group-hover:scale-105">
-              <Syringe className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">MedFlow</span>
-              <span className="ml-2 hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-700 dark:text-cyan-300 sm:inline-block">
-                GROUP 19
-              </span>
-            </div>
+            <MedFlowLogo className="h-9 w-9 rounded-xl shadow-md shadow-cyan-500/25 transition-transform duration-300 group-hover:scale-105" />
+            <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Med<span className="text-cyan-600 dark:text-cyan-400">Flow</span>
+            </span>
           </a>
 
           <nav className="hidden items-center gap-7 text-sm md:flex">
@@ -822,7 +817,7 @@ export default function App() {
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
             <div>
               <div className="text-sm font-bold text-slate-900 dark:text-slate-200">
-                MedFlow · Group 19 · CO3060 (2026)
+                MedFlow · CO3060 (2026)
               </div>
               <p className="mt-1 text-slate-500 dark:text-slate-400">
                 Department of Computer Engineering, University of Peradeniya, Sri Lanka
