@@ -20,7 +20,7 @@ title: MedFlow — Smart Syringe Infusion Pump
 - **E/22/154** — Inuwara S.A.T. ([e22154@eng.pdn.ac.lk](mailto:e22154@eng.pdn.ac.lk))
 - **E/22/203** — Kumara R.M.S.S. ([e22203@eng.pdn.ac.lk](mailto:e22203@eng.pdn.ac.lk))
 - **E/22/211** — Liyanage H.M. ([e22211@eng.pdn.ac.lk](mailto:e22211@eng.pdn.ac.lk))
-- **E/22/269** — A.W.H. Panchani ([e22269@eng.pdn.ac.lk](mailto:e22269@eng.pdn.ac.lk))
+- **E/22/269** — Panchani A.W.H. ([e22269@eng.pdn.ac.lk](mailto:e22269@eng.pdn.ac.lk))
 
 **Supervisor:** Ms. Yasodha Vimukthi ([yasodhav@eng.pdn.ac.lk](mailto:yasodhav@eng.pdn.ac.lk))
 

@@ -188,7 +188,7 @@ export const TEAM_MEMBERS = [
   { name: 'Inuwara S.A.T.', eNumber: 'E/22/154', email: 'e22154@eng.pdn.ac.lk', initials: 'SI', portfolio: 'https://www.thecn.com/TI218', photo: 'images/team/e22154.jpg', photoPos: 'object-top' },
   { name: 'Kumara R.M.S.S.', eNumber: 'E/22/203', email: 'e22203@eng.pdn.ac.lk', initials: 'SK', portfolio: 'https://www.thecn.com/SK2527', photo: 'images/team/e22203.jpg', photoPos: 'object-[50%_35%]' },
   { name: 'Liyanage H.M.', eNumber: 'E/22/211', email: 'e22211@eng.pdn.ac.lk', initials: 'HL', portfolio: 'https://www.thecn.com/HL990', photo: 'images/team/e22211.jpg', photoPos: 'object-top' },
-  { name: 'A.W.H. Panchani', eNumber: 'E/22/269', email: 'e22269@eng.pdn.ac.lk', initials: 'HP', portfolio: 'https://www.thecn.com/HW688', photo: 'images/team/e22269.jpg', photoPos: 'object-top' },
+  { name: 'Panchani A.W.H.', eNumber: 'E/22/269', email: 'e22269@eng.pdn.ac.lk', initials: 'HP', portfolio: 'https://www.thecn.com/HW688', photo: 'images/team/e22269.jpg', photoPos: 'object-top' },
 ];
 
 export const SUPERVISOR = {
