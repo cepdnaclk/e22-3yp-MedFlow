@@ -82,9 +82,16 @@ export default function InfusionWorkspace({
   const [historyError, setHistoryError] = useState('');
   const [historyRevision, setHistoryRevision] = useState(0);
   const [selectedHistory, setSelectedHistory] = useState<InfusionSession | null>(null);
+  const historyDetailRef = useRef<HTMLDivElement | null>(null);
   const lastActiveSnapshot = useRef('');
   const displayedSession = demoMode ? demoSession : activeSession;
   const pumpIsActivelyInfusing = demoMode || activePumpStates.has((pumpState ?? '').toUpperCase());
+
+  useEffect(() => {
+    if (selectedHistory) {
+      historyDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedHistory]);
 
   useEffect(() => {
     let current = true;
@@ -156,6 +163,12 @@ export default function InfusionWorkspace({
     const timer = window.setInterval(() => void refreshActiveSession(), 5000);
     return () => window.clearInterval(timer);
   }, [refreshActiveSession]);
+
+  useEffect(() => {
+    if (selectedHistory) {
+      historyDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedHistory]);
 
   useEffect(() => {
     let current = true;
@@ -620,7 +633,17 @@ export default function InfusionWorkspace({
                     <td>{session.delivered_ml} / {session.target_volume_ml} mL</td>
                     <td><span className={`session-status ${session.status}`}>{session.status}</span></td>
                     <td>
-                      <button type="button" className="text-button" onClick={() => setSelectedHistory(session)}>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          if (selectedHistory?.id === session.id) {
+                            historyDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                          } else {
+                            setSelectedHistory(session);
+                          }
+                        }}
+                      >
                         View
                       </button>
                     </td>
@@ -631,7 +654,7 @@ export default function InfusionWorkspace({
           </div>
         )}
         {selectedHistory && (
-          <div className="history-detail" aria-live="polite">
+          <div ref={historyDetailRef} className="history-detail" aria-live="polite">
             <div className="infusion-heading">
               <h3>Session details</h3>
               <button type="button" className="text-button" onClick={() => setSelectedHistory(null)}>Close</button>
