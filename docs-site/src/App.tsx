@@ -151,7 +151,7 @@ export default function App() {
 
       {/* Clean Sticky Navbar */}
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 dark:border-slate-800/80 dark:bg-slate-950/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between px-4 py-3.5 sm:px-6">
           <a href="#top" className="flex items-center gap-2.5 group">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white dark:text-slate-950 shadow-md shadow-cyan-500/20 transition-transform duration-300 group-hover:scale-105">
               <Syringe className="h-5 w-5" />
@@ -236,7 +236,7 @@ export default function App() {
 
       {/* Hero Section */}
       <section id="top" className="relative z-10 overflow-hidden border-b border-slate-200 dark:border-slate-900 bg-grid-pattern">
-        <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
+        <div className="relative mx-auto max-w-[1360px] px-4 py-16 sm:px-6 lg:py-24">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <Reveal direction="left" className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 font-mono text-xs font-medium text-cyan-700 dark:text-cyan-300">
@@ -317,7 +317,7 @@ export default function App() {
       </section>
 
       {/* Section 1: Platform */}
-      <section id="platform" className="relative z-10 mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <section id="platform" className="relative z-10 mx-auto max-w-[1360px] px-4 py-20 sm:px-6">
         <Reveal>
           <div className="mb-12 max-w-2xl">
             <div className="font-mono text-xs uppercase tracking-widest text-cyan-600 dark:text-cyan-400">Platform</div>
@@ -391,7 +391,7 @@ export default function App() {
 
       {/* Section 2: How It Works */}
       <section id="how-it-works" className="relative z-10 border-y border-slate-200 bg-slate-100/70 dark:border-slate-900 dark:bg-slate-900/30">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <div className="mx-auto max-w-[1360px] px-4 py-20 sm:px-6">
           <Reveal>
             <div className="mb-12 max-w-2xl">
               <div className="font-mono text-xs uppercase tracking-widest text-cyan-600 dark:text-cyan-400">How It Works</div>
@@ -416,7 +416,7 @@ export default function App() {
       </section>
 
       {/* Section 3: Interactive Prototype Hub */}
-      <section id="prototype" className="relative z-10 mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <section id="prototype" className="relative z-10 mx-auto max-w-[1360px] px-4 py-20 sm:px-6">
         <Reveal>
           <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-xl">
@@ -678,7 +678,7 @@ export default function App() {
 
       {/* Section 4: Team */}
       <section id="team" className="relative z-10 border-t border-slate-200 bg-slate-100/70 dark:border-slate-900 dark:bg-slate-900/30">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <div className="mx-auto max-w-[1360px] px-4 py-20 sm:px-6">
           <Reveal>
             <div className="mb-10 max-w-2xl">
               <div className="font-mono text-xs uppercase tracking-widest text-cyan-600 dark:text-cyan-400">Team</div>
@@ -797,7 +797,7 @@ export default function App() {
 
       {/* Footer / Follow the Project */}
       <footer id="contact" className="relative z-10 border-t border-slate-200 bg-white dark:border-slate-900 dark:bg-slate-950 py-12 text-xs text-slate-500">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6">
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
             <div>
               <div className="text-sm font-bold text-slate-900 dark:text-slate-200">
