@@ -801,8 +801,7 @@ export default function App() {
                     </div>
                   )}
                   <div className="p-5">
-                    <div className="font-mono text-xs text-cyan-400">{m.eNumber}</div>
-                    <h3 className="mt-0.5 text-lg font-semibold text-white">{m.name}</h3>
+                    <h3 className="text-lg font-semibold text-white">{m.name}</h3>
                     <div className="mt-3 flex flex-col gap-1.5">
                       <a
                         href={`mailto:${m.email}`}
