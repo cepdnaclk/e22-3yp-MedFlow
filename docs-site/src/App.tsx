@@ -10,6 +10,8 @@ import {
   Database,
   ExternalLink,
   GitBranch,
+  Github,
+  GraduationCap,
   Layers,
   Mail,
   Menu,
@@ -703,22 +705,34 @@ export default function App() {
                   )}
                   <div className="p-5">
                     <h3 className="text-lg font-semibold text-white">{m.name}</h3>
-                    <div className="mt-3 flex flex-col gap-1.5">
+                    <div className="mt-4 flex items-center gap-2.5">
                       <a
                         href={`mailto:${m.email}`}
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 transition"
+                        title={m.email}
+                        aria-label={`Email ${m.name}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
                       >
-                        <Mail className="h-3.5 w-3.5" />
-                        {m.email}
+                        <Mail className="h-4 w-4" />
                       </a>
                       <a
                         href={m.portfolio}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 transition"
+                        title="CN ePortfolio"
+                        aria-label={`${m.name} CN ePortfolio`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        ePortfolio (TheCN)
+                        <GraduationCap className="h-4 w-4" />
+                      </a>
+                      <a
+                        href={m.github}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="GitHub Profile"
+                        aria-label={`${m.name} GitHub Profile`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
+                      >
+                        <Github className="h-4 w-4" />
                       </a>
                     </div>
                   </div>
