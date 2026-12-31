@@ -25,6 +25,8 @@ import { CountUp } from './components/CountUp';
 import { Esp32PinoutInteractive } from './components/Esp32PinoutInteractive';
 import { KinematicSimulator } from './components/KinematicSimulator';
 import { PowerInfraInteractive } from './components/PowerInfraInteractive';
+import { SoftwareStackInteractive } from './components/SoftwareStackInteractive';
+import { StateMachineInteractive } from './components/StateMachineInteractive';
 import { Preloader } from './components/Preloader';
 import { Reveal } from './components/Reveal';
 import {
@@ -497,68 +499,9 @@ export default function App() {
 
         {activeTab === 'infrastructure' && <PowerInfraInteractive />}
 
-        {activeTab === 'firmware' && (
-          <div key="firmware" className="animate-tab-in grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
-              <h3 className="text-base font-semibold text-white">Operational States</h3>
-              <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-                {['IDLE', 'SETUP', 'RUNNING', 'PAUSED', 'BOLUS'].map((st) => (
-                  <span key={st} className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-cyan-300">
-                    {st}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-4 text-sm text-slate-400">
-                On syringe detection via VL53L0X, the system transitions <code className="text-slate-200">IDLE → SETUP</code> for
-                profile confirmation, then enters <code className="text-slate-200">RUNNING</code>. Operators can pause/resume or trigger a rapid <code className="text-slate-200">BOLUS</code> burst.
-              </p>
-            </div>
+        {activeTab === 'firmware' && <StateMachineInteractive />}
 
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
-              <h3 className="text-base font-semibold text-white">Fault & Alarm States</h3>
-              <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-                {['OCCLUSION', 'SYRINGE_EMPTY', 'END_OF_TRAVEL', 'LOW_BATTERY', 'SENSOR_FAULT'].map((st) => (
-                  <span key={st} className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-rose-300">
-                    {st}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-4 text-sm text-slate-400">
-                Critical faults (<code className="text-slate-200">OCCLUSION</code>, <code className="text-slate-200">END_OF_TRAVEL</code>, <code className="text-slate-200">SENSOR_FAULT</code>)
-                halt the stepper immediately, fire local buzzer/LED alarms, log to LittleFS, and require operator acknowledgment to return to <code className="text-slate-200">IDLE</code>.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'platform' && (
-          <div key="platform" className="animate-tab-in grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
-              <Cpu className="h-6 w-6 text-cyan-400 mb-3" />
-              <div className="font-mono text-xs text-cyan-400">FIRMWARE</div>
-              <h3 className="mt-1 text-base font-semibold text-white">PlatformIO & FreeRTOS</h3>
-              <p className="mt-2 text-sm text-slate-400">
-                C++17 on ESP32-S3 with <code className="text-slate-200">FastAccelStepper</code>, <code className="text-slate-200">HX711</code>, <code className="text-slate-200">VL53L0X</code>, and <code className="text-slate-200">TFT_eSPI</code>.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
-              <Database className="h-6 w-6 text-sky-400 mb-3" />
-              <div className="font-mono text-xs text-sky-400">BACKEND</div>
-              <h3 className="mt-1 text-base font-semibold text-white">FastAPI + TimescaleDB</h3>
-              <p className="mt-2 text-sm text-slate-400">
-                Mosquitto MQTT ingestion, REST endpoints for patients and infusion sessions, Alembic migrations, and WebSocket telemetry relay.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
-              <Layers className="h-6 w-6 text-indigo-400 mb-3" />
-              <div className="font-mono text-xs text-indigo-400">FRONTEND</div>
-              <h3 className="mt-1 text-base font-semibold text-white">React + TypeScript</h3>
-              <p className="mt-2 text-sm text-slate-400">
-                Live MQTT-WebSocket fleet dashboard, Basic/Advanced views, Event Log filters, and confirmed Emergency Stop.
-              </p>
-            </div>
-          </div>
-        )}
+        {activeTab === 'platform' && <SoftwareStackInteractive />}
       </section>
 
       {/* 18-Week Project Timeline */}
