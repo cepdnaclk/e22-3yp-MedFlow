@@ -99,7 +99,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-slate-950 text-slate-100">
+    <div className="relative min-h-screen overflow-x-clip bg-slate-950 text-slate-100">
       <Preloader />
       <AmbientBackground />
 
@@ -692,7 +692,7 @@ export default function App() {
               <Reveal key={m.eNumber} delay={idx * 70}>
                 <div className="group h-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-lg hover:shadow-cyan-500/10">
                   {m.photo ? (
-                    <div className="h-60 w-full overflow-hidden border-b border-slate-800 bg-slate-900">
+                    <div className="aspect-square w-full overflow-hidden border-b border-slate-800 bg-slate-900">
                       <img
                         src={`${import.meta.env.BASE_URL}${m.photo}`}
                         alt={m.name}
@@ -700,7 +700,7 @@ export default function App() {
                       />
                     </div>
                   ) : (
-                    <div className="flex h-60 w-full items-center justify-center border-b border-slate-800 bg-gradient-to-br from-cyan-500/15 via-slate-900 to-sky-500/15 font-mono text-4xl font-bold text-cyan-300/80">
+                    <div className="flex aspect-square w-full items-center justify-center border-b border-slate-800 bg-gradient-to-br from-cyan-500/15 via-slate-900 to-sky-500/15 font-mono text-4xl font-bold text-cyan-300/80">
                       {m.initials}
                     </div>
                   )}

@@ -33,9 +33,9 @@ export function Reveal({ children, direction = 'up', delay = 0, className = '' }
 
   const hiddenTransform =
     direction === 'left'
-      ? '-translate-x-8'
+      ? 'translate-y-6 md:translate-y-0 md:-translate-x-8'
       : direction === 'right'
-        ? 'translate-x-8'
+        ? 'translate-y-6 md:translate-y-0 md:translate-x-8'
         : 'translate-y-7';
 
   return (
