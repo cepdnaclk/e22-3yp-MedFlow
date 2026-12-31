@@ -753,27 +753,48 @@ export default function App() {
           </div>
 
           <Reveal delay={140}>
-            <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-              <div className="flex items-center gap-5">
-                <div className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-2xl border border-cyan-500/40 bg-slate-900 shadow-lg shadow-cyan-950/50">
-                  <img
-                    src={`${import.meta.env.BASE_URL}${SUPERVISOR.photo}`}
-                    alt={SUPERVISOR.name}
-                    className="h-full w-full object-cover object-top"
-                  />
-                </div>
-                <div>
-                  <div className="font-mono text-xs uppercase tracking-wider text-cyan-400">{SUPERVISOR.role}</div>
-                  <div className="mt-1 text-xl font-semibold text-white">{SUPERVISOR.name}</div>
+            <div className="group mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 transition-all duration-300 hover:border-cyan-500/40 hover:shadow-lg hover:shadow-cyan-500/10 flex flex-col sm:flex-row sm:items-center">
+              <div className="aspect-square w-full sm:h-52 sm:w-52 shrink-0 overflow-hidden border-b sm:border-b-0 sm:border-r border-slate-800 bg-slate-900">
+                <img
+                  src={`${import.meta.env.BASE_URL}${SUPERVISOR.photo}`}
+                  alt={SUPERVISOR.name}
+                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+              <div className="p-6">
+                <div className="font-mono text-xs uppercase tracking-wider text-cyan-400">{SUPERVISOR.role}</div>
+                <div className="mt-1 text-2xl font-semibold text-white">{SUPERVISOR.name}</div>
+                <div className="mt-4 flex items-center gap-2.5">
+                  <a
+                    href={`mailto:${SUPERVISOR.email}`}
+                    title={SUPERVISOR.email}
+                    aria-label={`Email ${SUPERVISOR.name}`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
+                  >
+                    <Mail className="h-4 w-4" />
+                  </a>
+                  <a
+                    href={SUPERVISOR.profile}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Department Staff Profile"
+                    aria-label={`${SUPERVISOR.name} Department Staff Profile`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
+                  >
+                    <GraduationCap className="h-4 w-4" />
+                  </a>
+                  <a
+                    href={SUPERVISOR.linkedin}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="LinkedIn Profile"
+                    aria-label={`${SUPERVISOR.name} LinkedIn Profile`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
+                  >
+                    <Linkedin className="h-4 w-4" />
+                  </a>
                 </div>
               </div>
-              <a
-                href={`mailto:${SUPERVISOR.email}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition"
-              >
-                <Mail className="h-3.5 w-3.5" />
-                {SUPERVISOR.email}
-              </a>
             </div>
           </Reveal>
         </div>
