@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { AmbientBackground } from './components/AmbientBackground';
+import { CountUp } from './components/CountUp';
 import { KinematicSimulator } from './components/KinematicSimulator';
 import { Preloader } from './components/Preloader';
 import { Reveal } from './components/Reveal';
@@ -199,16 +200,22 @@ export default function App() {
 
               {/* Key Stats */}
               <div className="grid grid-cols-3 gap-3 pt-1">
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 transition hover:border-cyan-500/40">
-                  <div className="font-mono text-lg font-bold text-cyan-300">1600</div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-500/40">
+                  <div className="font-mono text-lg font-bold text-cyan-300">
+                    <CountUp end={1600} />
+                  </div>
                   <div className="text-xs text-slate-400">steps / mm resolution</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 transition hover:border-cyan-500/40">
-                  <div className="font-mono text-lg font-bold text-cyan-300">5–200</div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-500/40">
+                  <div className="font-mono text-lg font-bold text-cyan-300">
+                    5–<CountUp end={200} />
+                  </div>
                   <div className="text-xs text-slate-400">mL/hr flow range</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 transition hover:border-cyan-500/40">
-                  <div className="font-mono text-lg font-bold text-cyan-300">22.5k</div>
+                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-500/40">
+                  <div className="font-mono text-lg font-bold text-cyan-300">
+                    <CountUp end={22.5} decimals={1} suffix="k" />
+                  </div>
                   <div className="text-xs text-slate-400">LKR est. prototype</div>
                 </div>
               </div>
@@ -216,7 +223,7 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
                   href="#architecture"
-                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/25 hover:bg-cyan-400 hover:-translate-y-0.5 transition-all"
+                  className="animate-shimmer inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/25 hover:bg-cyan-400 hover:-translate-y-0.5 transition-all"
                 >
                   Explore Architecture
                 </a>
@@ -233,7 +240,9 @@ export default function App() {
             </Reveal>
 
             <Reveal direction="right" delay={120} className="lg:col-span-6">
-              <KinematicSimulator />
+              <div className="animate-float">
+                <KinematicSimulator />
+              </div>
             </Reveal>
           </div>
 
@@ -485,7 +494,7 @@ export default function App() {
         </Reveal>
 
         {activeTab === 'pinout' && (
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
+          <div key="pinout" className="animate-tab-in overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-800 bg-slate-900/80 text-xs uppercase text-slate-400 font-mono">
@@ -516,7 +525,7 @@ export default function App() {
         )}
 
         {activeTab === 'infrastructure' && (
-          <div className="space-y-4">
+          <div key="infrastructure" className="animate-tab-in space-y-4">
             <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
@@ -550,7 +559,7 @@ export default function App() {
         )}
 
         {activeTab === 'firmware' && (
-          <div className="grid gap-6 md:grid-cols-2">
+          <div key="firmware" className="animate-tab-in grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
               <h3 className="text-base font-semibold text-white">Operational States</h3>
               <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
@@ -584,7 +593,7 @@ export default function App() {
         )}
 
         {activeTab === 'platform' && (
-          <div className="grid gap-6 md:grid-cols-3">
+          <div key="platform" className="animate-tab-in grid gap-6 md:grid-cols-3">
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
               <Cpu className="h-6 w-6 text-cyan-400 mb-3" />
               <div className="font-mono text-xs text-cyan-400">FIRMWARE</div>
@@ -643,7 +652,7 @@ export default function App() {
                     <div className="md:col-span-9">
                       <div className="relative h-8 w-full rounded-lg bg-slate-900 border border-slate-800/80 overflow-hidden">
                         <div
-                          className={`absolute top-1 bottom-1 rounded-md ${p.color} opacity-85 hover:opacity-100 transition-opacity flex items-center px-2.5 text-[11px] font-medium text-white truncate`}
+                          className={`animate-shimmer absolute top-1 bottom-1 rounded-md ${p.color} opacity-85 hover:opacity-100 transition-all duration-300 hover:scale-[1.01] flex items-center px-2.5 text-[11px] font-medium text-white truncate`}
                           style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                           title={p.desc}
                         >
