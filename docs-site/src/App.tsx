@@ -24,6 +24,7 @@ import { AmbientBackground } from './components/AmbientBackground';
 import { CountUp } from './components/CountUp';
 import { Esp32PinoutInteractive } from './components/Esp32PinoutInteractive';
 import { KinematicSimulator } from './components/KinematicSimulator';
+import { PowerInfraInteractive } from './components/PowerInfraInteractive';
 import { Preloader } from './components/Preloader';
 import { Reveal } from './components/Reveal';
 import {
@@ -33,7 +34,6 @@ import {
   DESIGN_RATIONALE,
   ESTIMATED_TOTAL_LKR,
   FAULT_MATRIX,
-  INFRASTRUCTURE_ROWS,
   PROBLEM_SOLUTION,
   SUPERVISOR,
   TEAM_MEMBERS,
@@ -495,39 +495,7 @@ export default function App() {
 
         {activeTab === 'pinout' && <Esp32PinoutInteractive />}
 
-        {activeTab === 'infrastructure' && (
-          <div key="infrastructure" className="animate-tab-in space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-800 bg-slate-900/80 text-xs uppercase text-slate-400 font-mono">
-                    <tr>
-                      <th className="px-5 py-3.5">Category</th>
-                      <th className="px-5 py-3.5">Part</th>
-                      <th className="px-5 py-3.5">Role / Notes</th>
-                      <th className="px-5 py-3.5">Voltage / Current</th>
-                      <th className="px-5 py-3.5">Powered From</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/70">
-                    {INFRASTRUCTURE_ROWS.map((row) => (
-                      <tr key={row.category} className="hover:bg-slate-900/60 transition-colors">
-                        <td className="px-5 py-3 font-mono text-xs text-cyan-300">{row.category}</td>
-                        <td className="px-5 py-3 font-medium text-white">{row.part}</td>
-                        <td className="px-5 py-3 text-slate-400">{row.role}</td>
-                        <td className="px-5 py-3 font-mono text-xs text-slate-300">{row.power}</td>
-                        <td className="px-5 py-3 text-slate-400">{row.source}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 px-4 py-3 font-mono text-xs text-cyan-200">
-              Power Path: 12 V Bat (+) → Fuse 2 A → Switch → [Rail A: TMC2209 VM (+ 100 µF cap)] | [Rail B: LM2596 → 5.00 V → ESP32 → 3.3 V Sensors & TFT]
-            </div>
-          </div>
-        )}
+        {activeTab === 'infrastructure' && <PowerInfraInteractive />}
 
         {activeTab === 'firmware' && (
           <div key="firmware" className="animate-tab-in grid gap-6 md:grid-cols-2">
