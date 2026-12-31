@@ -13,6 +13,7 @@ import {
   Github,
   GraduationCap,
   Layers,
+  Linkedin,
   Mail,
   Menu,
   PlayCircle,
@@ -733,6 +734,16 @@ export default function App() {
                         className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
                       >
                         <Github className="h-4 w-4" />
+                      </a>
+                      <a
+                        href={m.linkedin}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="LinkedIn Profile"
+                        aria-label={`${m.name} LinkedIn Profile`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all hover:-translate-y-0.5"
+                      >
+                        <Linkedin className="h-4 w-4" />
                       </a>
                     </div>
                   </div>
