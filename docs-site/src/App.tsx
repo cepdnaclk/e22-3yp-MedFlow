@@ -693,7 +693,7 @@ export default function App() {
                       <img
                         src={`${import.meta.env.BASE_URL}${m.photo}`}
                         alt={m.name}
-                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                        className={`h-full w-full object-cover ${m.photoPos} transition-transform duration-500 group-hover:scale-105`}
                       />
                     </div>
                   ) : (
