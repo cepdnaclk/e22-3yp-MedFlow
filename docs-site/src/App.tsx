@@ -783,42 +783,44 @@ export default function App() {
             </div>
           </Reveal>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {TEAM_MEMBERS.map((m, idx) => (
               <Reveal key={m.eNumber} delay={idx * 70}>
-                <div className="group h-full rounded-2xl border border-slate-800 bg-slate-950 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-lg hover:shadow-cyan-500/10">
+                <div className="group h-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-lg hover:shadow-cyan-500/10">
                   {m.photo ? (
-                    <div className="h-16 w-16 overflow-hidden rounded-2xl border border-cyan-500/40 bg-slate-900 shadow-md shadow-cyan-950/50">
+                    <div className="h-60 w-full overflow-hidden border-b border-slate-800 bg-slate-900">
                       <img
                         src={`${import.meta.env.BASE_URL}${m.photo}`}
                         alt={m.name}
-                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                       />
                     </div>
                   ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500/20 to-sky-500/20 border border-cyan-500/30 font-mono text-base font-bold text-cyan-300">
+                    <div className="flex h-60 w-full items-center justify-center border-b border-slate-800 bg-gradient-to-br from-cyan-500/15 via-slate-900 to-sky-500/15 font-mono text-4xl font-bold text-cyan-300/80">
                       {m.initials}
                     </div>
                   )}
-                  <div className="mt-4 font-mono text-xs text-cyan-400">{m.eNumber}</div>
-                  <h3 className="mt-0.5 text-base font-semibold text-white">{m.name}</h3>
-                  <div className="mt-3 flex flex-col gap-1.5">
-                    <a
-                      href={`mailto:${m.email}`}
-                      className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 transition"
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      {m.email}
-                    </a>
-                    <a
-                      href={m.portfolio}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 transition"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      ePortfolio (TheCN)
-                    </a>
+                  <div className="p-5">
+                    <div className="font-mono text-xs text-cyan-400">{m.eNumber}</div>
+                    <h3 className="mt-0.5 text-lg font-semibold text-white">{m.name}</h3>
+                    <div className="mt-3 flex flex-col gap-1.5">
+                      <a
+                        href={`mailto:${m.email}`}
+                        className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 transition"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        {m.email}
+                      </a>
+                      <a
+                        href={m.portfolio}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 transition"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        ePortfolio (TheCN)
+                      </a>
+                    </div>
                   </div>
                 </div>
               </Reveal>
@@ -826,9 +828,9 @@ export default function App() {
           </div>
 
           <Reveal delay={140}>
-            <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-cyan-500/40 bg-slate-900">
+            <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+              <div className="flex items-center gap-5">
+                <div className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 overflow-hidden rounded-2xl border border-cyan-500/40 bg-slate-900 shadow-lg shadow-cyan-950/50">
                   <img
                     src={`${import.meta.env.BASE_URL}${SUPERVISOR.photo}`}
                     alt={SUPERVISOR.name}
@@ -836,8 +838,8 @@ export default function App() {
                   />
                 </div>
                 <div>
-                  <div className="font-mono text-xs uppercase tracking-wider text-slate-400">{SUPERVISOR.role}</div>
-                  <div className="mt-1 text-base font-semibold text-white">{SUPERVISOR.name}</div>
+                  <div className="font-mono text-xs uppercase tracking-wider text-cyan-400">{SUPERVISOR.role}</div>
+                  <div className="mt-1 text-xl font-semibold text-white">{SUPERVISOR.name}</div>
                 </div>
               </div>
               <a
