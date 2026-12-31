@@ -10,6 +10,7 @@ import {
   ExternalLink,
   GitBranch,
   Github,
+  Globe,
   GraduationCap,
   Linkedin,
   Mail,
@@ -779,6 +780,16 @@ export default function App() {
                     <Mail className="h-4 w-4" />
                   </a>
                   <a
+                    href={SUPERVISOR.portfolio}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="CN ePortfolio"
+                    aria-label={`${SUPERVISOR.name} CN ePortfolio`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-cyan-300 transition-all hover:-translate-y-0.5"
+                  >
+                    <GraduationCap className="h-4 w-4" />
+                  </a>
+                  <a
                     href={SUPERVISOR.profile}
                     target="_blank"
                     rel="noreferrer"
@@ -786,7 +797,7 @@ export default function App() {
                     aria-label={`${SUPERVISOR.name} Department Staff Profile`}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-cyan-300 transition-all hover:-translate-y-0.5"
                   >
-                    <GraduationCap className="h-4 w-4" />
+                    <Globe className="h-4 w-4" />
                   </a>
                   <a
                     href={SUPERVISOR.linkedin}
