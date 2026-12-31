@@ -1,9 +1,9 @@
 # This theme is based on https://github.com/jekyll/minima
 # Please refer above link to know the available configurations
 
-title: ""
+title: "MedFlow"
 remote_theme: cepdnaclk/eYY-project-theme
-description: ""
+description: "Smart Syringe Infusion Pump with Remote Monitoring — CO3060 Third Year Project"
 markdown: kramdown
 
 kramdown:
