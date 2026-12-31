@@ -33,7 +33,9 @@ import { SoftwareStackInteractive } from './components/SoftwareStackInteractive'
 import { StateMachineInteractive } from './components/StateMachineInteractive';
 import {
   BUDGET_ITEMS,
+  DATA_CONTROL_PIPELINES,
   DEMO_PLAN,
+  DESIGN_RATIONALE,
   ESTIMATED_TOTAL_LKR,
   FAULT_MATRIX,
   PROBLEM_SOLUTION,
@@ -42,7 +44,16 @@ import {
   TIMELINE_PHASES,
 } from './data/projectData';
 
-type PrototypeTab = 'pinout' | 'infrastructure' | 'firmware' | 'platform' | 'testing' | 'roadmap';
+type PrototypeTab = 'architecture' | 'pinout' | 'infrastructure' | 'firmware' | 'platform' | 'testing' | 'roadmap';
+
+const SUCCESS_CRITERIA = [
+  '1. Flow Accuracy (±5% gravimetric)',
+  '2. Occlusion Alarm (P = F/A & dF/dt)',
+  '3. Alarm Outputs (TFT, Buzzer, LED, Remote)',
+  '4. Fail-Safe Behaviour (Endstops & WDT)',
+  '5. Syringe Detection (VL53L0X Auto-Profile)',
+  '6. Remote Monitoring (Ward & Mobile ~1 Hz)',
+];
 
 const REPO_URL = 'https://github.com/cepdnaclk/e22-3yp-MedFlow';
 
@@ -423,6 +434,7 @@ export default function App() {
             <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
               {(
                 [
+                  ['architecture', 'Architecture & Flow'],
                   ['pinout', 'ESP32-S3 Pinout'],
                   ['infrastructure', 'Power & Infra'],
                   ['firmware', 'State Machine'],
@@ -449,6 +461,97 @@ export default function App() {
 
         {/* Note: Interactive dark-styled technical visualizers inside a crisp dark engineering frame */}
         <div className="rounded-3xl border border-slate-800 bg-slate-950 p-4 sm:p-6 text-slate-100 shadow-xl">
+          {activeTab === 'architecture' && (
+            <div key="architecture" className="animate-tab-in space-y-6">
+              {/* 4-Tier System Architecture (Slides 3–7) */}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    tier: 'TIER 1 · EDGE UNITS',
+                    title: 'Bedside Patient Units',
+                    border: 'border-sky-500/30',
+                    accent: 'text-sky-400',
+                    desc: 'Smart Pump Node 1, Node 2, and scalable hospital beds with ESP32 + Dual Sensor Suite over local Wi-Fi.',
+                  },
+                  {
+                    tier: 'TIER 2A · HARDWARE',
+                    title: 'Physical Subsystems',
+                    border: 'border-emerald-500/30',
+                    accent: 'text-emerald-400',
+                    desc: 'VL53L0X + HX711 + XPT2046 Touch → 240 MHz Dual-Core ESP32 → NEMA 17 Stepper + ILI9341 LCD.',
+                  },
+                  {
+                    tier: 'TIER 2B · FIRMWARE',
+                    title: 'Embedded Services',
+                    border: 'border-violet-500/30',
+                    accent: 'text-violet-400',
+                    desc: 'LittleFS audit logs & calibration, Pump State Machine, Predictive Occlusion (dF/dt), Auto-Syringe Profiling, Async Web Server.',
+                  },
+                  {
+                    tier: 'TIER 3 · USER ACCESS',
+                    title: 'Remote Monitoring',
+                    border: 'border-amber-500/30',
+                    accent: 'text-amber-400',
+                    desc: 'Local Bedside Touch UI (XPT2046), Nurse Station Multicard Ward Overview, and Handheld Mobile Dashboard.',
+                  },
+                ].map((t) => (
+                  <div key={t.tier} className={`rounded-xl border ${t.border} bg-slate-900/60 p-4`}>
+                    <div className={`font-mono text-[11px] ${t.accent}`}>{t.tier}</div>
+                    <h3 className="mt-1 text-sm font-bold text-white">{t.title}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{t.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Data & Control Flow Pipelines (Slide 8) */}
+              <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-white">Data & Control Flow Pipelines</h3>
+                  <div className="flex items-center gap-3 font-mono text-[11px]">
+                    <span className="text-cyan-300">──▶ Data Stream</span>
+                    <span className="text-amber-300">╌╌▶ Control Signals</span>
+                  </div>
+                </div>
+                <div className="space-y-2.5">
+                  {DATA_CONTROL_PIPELINES.map((pipe, idx) => (
+                    <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                      {pipe.steps.map((st) => (
+                        <div
+                          key={st.title}
+                          className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+                        >
+                          <span className="font-medium text-slate-200">{st.title}</span>
+                          {st.link && (
+                            <span className="ml-2 shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
+                              {st.link} →
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Key Design Choices & Rationale (Slide 10) */}
+              <div className="grid gap-4 md:grid-cols-3">
+                {DESIGN_RATIONALE.map((d) => (
+                  <div key={d.pillar} className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+                    <div className="font-mono text-xs uppercase tracking-wider text-cyan-400">{d.pillar}</div>
+                    <ul className="mt-3 space-y-2 text-xs text-slate-300">
+                      {d.points.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {activeTab === 'pinout' && <Esp32PinoutInteractive />}
           {activeTab === 'infrastructure' && <PowerInfraInteractive />}
           {activeTab === 'firmware' && <StateMachineInteractive />}
@@ -456,6 +559,24 @@ export default function App() {
 
           {activeTab === 'testing' && (
             <div key="testing" className="animate-tab-in space-y-6">
+              {/* 6 Testing & Success Criteria (Slide 14) */}
+              <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+                <div className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-cyan-400">
+                  Testing & Success Criteria
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {SUCCESS_CRITERIA.map((c) => (
+                    <span
+                      key={c}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-xs font-medium text-cyan-200"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" />
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {DEMO_PLAN.map((d) => (
                   <div key={d.step} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
