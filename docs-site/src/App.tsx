@@ -458,9 +458,15 @@ export default function App() {
           </div>
         </Reveal>
 
-        {/* Note: Interactive dark-styled technical visualizers inside a crisp dark engineering frame */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-950 p-4 sm:p-6 text-slate-100 shadow-xl">
-          {activeTab === 'model3d' && <Pump3DViewer />}
+        {/* Interactive engineering frame (Light-aware for 3D Prototype; dark slate for technical SVG schematics) */}
+        <div
+          className={`rounded-3xl border p-4 sm:p-6 shadow-xl transition-colors ${
+            activeTab === 'model3d'
+              ? 'border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100'
+              : 'border-slate-800 bg-slate-950 text-slate-100'
+          }`}
+        >
+          {activeTab === 'model3d' && <Pump3DViewer theme={theme} />}
 
           {activeTab === 'architecture' && (
             <div key="architecture" className="animate-tab-in space-y-6">

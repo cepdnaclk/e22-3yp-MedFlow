@@ -203,7 +203,7 @@ function drawLiveTft(
   ctx.fillRect(18, 172, Math.max(8, 284 * pct), 16);
 }
 
-export function Pump3DViewer() {
+export function Pump3DViewer({ theme = 'dark' }: { theme?: 'dark' | 'light' }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [selectedId, setSelectedId] = useState<string>('carriage');
   const [hoveredPartId, setHoveredPartId] = useState<string | null>(null);
@@ -232,6 +232,7 @@ export function Pump3DViewer() {
     autoRotate,
     occlusion,
     flowRate,
+    theme,
     refillTick: 0,
     desiredCamPos: null as THREE.Vector3 | null,
     desiredTarget: null as THREE.Vector3 | null,
@@ -244,7 +245,8 @@ export function Pump3DViewer() {
     stateRef.current.autoRotate = autoRotate;
     stateRef.current.occlusion = occlusion;
     stateRef.current.flowRate = flowRate;
-  }, [selectedId, isInfusing, isExploded, autoRotate, occlusion, flowRate]);
+    stateRef.current.theme = theme;
+  }, [selectedId, isInfusing, isExploded, autoRotate, occlusion, flowRate, theme]);
 
   // Synthesized medical piezo buzzer alarm (Web Audio API) during occlusion
   useEffect(() => {
@@ -404,9 +406,10 @@ export function Pump3DViewer() {
     scene.add(fillLight);
 
     // Studio Floor + Grid
+    const floorMat = new THREE.MeshStandardMaterial({ color: '#060d1f', roughness: 0.85, metalness: 0.1 });
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(10, 48),
-      new THREE.MeshStandardMaterial({ color: '#060d1f', roughness: 0.85, metalness: 0.1 })
+      floorMat
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.82;
@@ -792,6 +795,13 @@ export function Pump3DViewer() {
       const elapsed = clock.getElapsedTime();
       const st = stateRef.current;
 
+      // Sync 3D studio backdrop with Light / Dark theme
+      const targetBg = st.theme === 'light' ? '#eef4fb' : '#020617';
+      const targetFloor = st.theme === 'light' ? '#e2e8f0' : '#060d1f';
+      (scene.background as THREE.Color).set(targetBg);
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.set(targetBg);
+      floorMat.color.set(targetFloor);
+
       if (st.refillTick !== lastRefill) {
         progress = 0.05;
         lastRefill = st.refillTick;
@@ -910,16 +920,16 @@ export function Pump3DViewer() {
   return (
     <div className="animate-tab-in grid gap-6 lg:grid-cols-12">
       {/* 3D Interactive Viewport */}
-      <div className="lg:col-span-7 flex flex-col rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
+      <div className="lg:col-span-7 flex flex-col rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/60 overflow-hidden transition-colors">
         {/* Top Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-transparent px-4 py-3">
           <div className="flex items-center gap-2">
             <span
               className={`inline-flex h-2 w-2 rounded-full ${
-                occlusion ? 'bg-rose-500 animate-ping' : isInfusing ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                occlusion ? 'bg-rose-500 animate-ping' : isInfusing ? 'bg-emerald-500 dark:bg-emerald-400 animate-pulse' : 'bg-amber-400'
               }`}
             />
-            <span className="font-mono text-xs font-semibold text-cyan-300">
+            <span className="font-mono text-xs font-semibold text-cyan-700 dark:text-cyan-300">
               Interactive 3D Pump Prototype
             </span>
           </div>
@@ -930,7 +940,7 @@ export function Pump3DViewer() {
                 if (occlusion) setOcclusion(false);
                 setIsInfusing((v) => !v);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-[11px] text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 transition"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-100 px-2.5 py-1 font-mono text-[11px] text-slate-700 hover:border-cyan-500/50 hover:text-cyan-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:text-cyan-300 transition"
             >
               {isInfusing && !occlusion ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
               {isInfusing && !occlusion ? 'Pause' : 'Infuse'}
@@ -939,8 +949,8 @@ export function Pump3DViewer() {
               onClick={() => setOcclusion((v) => !v)}
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition ${
                 occlusion
-                  ? 'border-rose-500 bg-rose-500/20 text-rose-200'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-rose-500/50 hover:text-rose-300'
+                  ? 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-200'
+                  : 'border-slate-300 bg-slate-100 text-slate-700 hover:border-rose-500/50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:text-rose-300'
               }`}
             >
               <AlertOctagon className="h-3 w-3" />
@@ -952,8 +962,8 @@ export function Pump3DViewer() {
               aria-label={muted ? 'Unmute alarm buzzer' : 'Mute alarm buzzer'}
               className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] transition ${
                 muted
-                  ? 'border-slate-700 bg-slate-950 text-slate-500'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300'
+                  ? 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-500'
+                  : 'border-slate-300 bg-slate-100 text-slate-700 hover:border-cyan-500/50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:text-cyan-300'
               }`}
             >
               {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -962,8 +972,8 @@ export function Pump3DViewer() {
               onClick={() => setIsExploded((v) => !v)}
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition ${
                 isExploded
-                  ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/50'
+                  ? 'border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-200'
+                  : 'border-slate-300 bg-slate-100 text-slate-700 hover:border-cyan-500/50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
               }`}
             >
               <Layers className="h-3 w-3" />
@@ -973,8 +983,8 @@ export function Pump3DViewer() {
               onClick={() => setAutoRotate((v) => !v)}
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition ${
                 autoRotate
-                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/50'
+                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'border-slate-300 bg-slate-100 text-slate-700 hover:border-cyan-500/50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
               }`}
             >
               <Sparkles className="h-3 w-3" />
@@ -984,14 +994,14 @@ export function Pump3DViewer() {
         </div>
 
         {/* Camera Presets + Flow Slider Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 bg-slate-950/60 px-4 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 dark:border-slate-800/80 dark:bg-slate-950/60 px-4 py-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">
             <Camera className="h-3.5 w-3.5 text-slate-500" />
             {CAMERA_PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 onClick={() => moveCameraTo(preset.pos, preset.target)}
-                className="rounded-md border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition"
+                className="rounded-md border border-slate-300 bg-white px-2 py-0.5 font-mono text-slate-700 hover:border-cyan-500/50 hover:text-cyan-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-cyan-300 transition"
               >
                 {preset.label}
               </button>
@@ -999,7 +1009,7 @@ export function Pump3DViewer() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="font-mono text-slate-400">Rate:</span>
+            <span className="font-mono text-slate-500 dark:text-slate-400">Rate:</span>
             <input
               type="range"
               min={5}
@@ -1007,9 +1017,9 @@ export function Pump3DViewer() {
               step={5}
               value={flowRate}
               onChange={(e) => setFlowRate(Number(e.target.value))}
-              className="w-24 accent-cyan-400 cursor-pointer"
+              className="w-24 accent-cyan-500 cursor-pointer"
             />
-            <span className="w-16 font-mono font-semibold text-cyan-300">{flowRate} mL/hr</span>
+            <span className="w-16 font-mono font-semibold text-cyan-700 dark:text-cyan-300">{flowRate} mL/hr</span>
           </div>
         </div>
 
@@ -1017,19 +1027,19 @@ export function Pump3DViewer() {
         <div className="relative h-[380px] sm:h-[440px] w-full">
           <div ref={mountRef} className="h-full w-full" />
           {hoveredPartId && (
-            <div className="pointer-events-none absolute top-3 left-3 rounded-lg border border-cyan-500/40 bg-slate-950/85 px-3 py-1.5 font-mono text-xs text-cyan-200 backdrop-blur">
+            <div className="pointer-events-none absolute top-3 left-3 rounded-lg border border-cyan-500/40 bg-white/90 dark:bg-slate-950/85 px-3 py-1.5 font-mono text-xs text-cyan-800 dark:text-cyan-200 backdrop-blur shadow-sm">
               Click to inspect: <strong>{partNames[hoveredPartId]}</strong>
             </div>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-950/80 px-4 py-2.5 font-mono text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950/80 px-4 py-2.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
           <span>Click any 3D part to zoom & inspect · Drag to orbit · Scroll to zoom</span>
           <button
             onClick={() => {
               stateRef.current.refillTick += 1;
             }}
-            className="text-cyan-300 hover:underline"
+            className="text-cyan-700 dark:text-cyan-300 hover:underline font-semibold"
           >
             Refill Syringe ↺
           </button>
@@ -1037,19 +1047,19 @@ export function Pump3DViewer() {
       </div>
 
       {/* Part Inspector & Renameable Parts List */}
-      <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+      <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/50 p-5 transition-colors">
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-cyan-400">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
                 Assembly Components
               </div>
-              <h3 className="text-base font-bold text-white">Click to Focus · Rename Parts</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Click to Focus · Rename Parts</h3>
             </div>
             <button
               onClick={resetAllNames}
               title="Reset part names to defaults"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-[11px] text-slate-400 hover:border-cyan-500/50 hover:text-cyan-300 transition"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600 hover:border-cyan-500/50 hover:text-cyan-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-cyan-300 transition"
             >
               <RotateCcw className="h-3 w-3" />
               Reset Names
@@ -1069,7 +1079,7 @@ export function Pump3DViewer() {
                   className={`rounded-xl border px-3.5 py-2.5 transition cursor-pointer ${
                     isSelected
                       ? 'border-cyan-500/60 bg-cyan-500/10'
-                      : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                      : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1084,18 +1094,18 @@ export function Pump3DViewer() {
                             if (e.key === 'Escape') setEditingId(null);
                           }}
                           autoFocus
-                          className="w-full rounded-md border border-cyan-500 bg-slate-900 px-2 py-1 text-xs text-white focus:outline-none"
+                          className="w-full rounded-md border border-cyan-500 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none"
                         />
                         <button
                           onClick={() => savePartName(part.id)}
-                          className="rounded-md bg-cyan-500 p-1 text-slate-950 hover:bg-cyan-400"
+                          className="rounded-md bg-cyan-500 p-1 text-white dark:text-slate-950 hover:bg-cyan-400"
                           aria-label="Save part name"
                         >
                           <Check className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => setEditingId(null)}
-                          className="rounded-md bg-slate-800 p-1 text-slate-300 hover:bg-slate-700"
+                          className="rounded-md bg-slate-200 dark:bg-slate-800 p-1 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700"
                           aria-label="Cancel rename"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -1104,8 +1114,8 @@ export function Pump3DViewer() {
                     ) : (
                       <>
                         <div className="min-w-0">
-                          <div className="truncate text-xs font-semibold text-white">{currentLabel}</div>
-                          <div className="font-mono text-[10px] text-cyan-400">{part.subsystem}</div>
+                          <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">{currentLabel}</div>
+                          <div className="font-mono text-[10px] text-cyan-700 dark:text-cyan-400">{part.subsystem}</div>
                         </div>
                         <button
                           onClick={(e) => {
@@ -1114,7 +1124,7 @@ export function Pump3DViewer() {
                             setDraftName(currentLabel);
                           }}
                           title="Rename this part"
-                          className="shrink-0 rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:border-cyan-500/50 hover:text-cyan-300 transition"
+                          className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-500 hover:border-cyan-500/50 hover:text-cyan-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-cyan-300 transition"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -1128,15 +1138,15 @@ export function Pump3DViewer() {
         </div>
 
         {/* Selected Part Details */}
-        <div className="mt-4 rounded-xl border border-cyan-500/30 bg-slate-950/80 p-3.5">
+        <div className="mt-4 rounded-xl border border-cyan-500/30 bg-white dark:bg-slate-950/80 p-3.5">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-cyan-400">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
               {selectedPart.subsystem}
             </span>
             <span className="font-mono text-[10px] text-slate-500">Camera Focused</span>
           </div>
-          <div className="mt-1 text-sm font-bold text-white">{partNames[selectedPart.id]}</div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">{selectedPart.spec}</p>
+          <div className="mt-1 text-sm font-bold text-slate-900 dark:text-white">{partNames[selectedPart.id]}</div>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{selectedPart.spec}</p>
         </div>
       </div>
     </div>
