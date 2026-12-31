@@ -185,14 +185,15 @@ export const BUDGET_ITEMS = [
 export const ESTIMATED_TOTAL_LKR = 22500;
 
 export const TEAM_MEMBERS = [
-  { name: 'Inuwara S.A.T.', eNumber: 'E/22/154', email: 'e22154@eng.pdn.ac.lk', initials: 'SI', portfolio: 'https://www.thecn.com/TI218' },
-  { name: 'Kumara R.M.S.S.', eNumber: 'E/22/203', email: 'e22203@eng.pdn.ac.lk', initials: 'SK', portfolio: 'https://www.thecn.com/SK2527' },
-  { name: 'Liyanage H.M.', eNumber: 'E/22/211', email: 'e22211@eng.pdn.ac.lk', initials: 'HL', portfolio: 'https://www.thecn.com/HL990' },
-  { name: 'A.W.H. Panchani', eNumber: 'E/22/269', email: 'e22269@eng.pdn.ac.lk', initials: 'HP', portfolio: 'https://www.thecn.com/HW688' },
+  { name: 'Inuwara S.A.T.', eNumber: 'E/22/154', email: 'e22154@eng.pdn.ac.lk', initials: 'SI', portfolio: 'https://www.thecn.com/TI218', photo: 'images/team/e22154.jpg' },
+  { name: 'Kumara R.M.S.S.', eNumber: 'E/22/203', email: 'e22203@eng.pdn.ac.lk', initials: 'SK', portfolio: 'https://www.thecn.com/SK2527', photo: '' },
+  { name: 'Liyanage H.M.', eNumber: 'E/22/211', email: 'e22211@eng.pdn.ac.lk', initials: 'HL', portfolio: 'https://www.thecn.com/HL990', photo: 'images/team/e22211.jpg' },
+  { name: 'A.W.H. Panchani', eNumber: 'E/22/269', email: 'e22269@eng.pdn.ac.lk', initials: 'HP', portfolio: 'https://www.thecn.com/HW688', photo: '' },
 ];
 
 export const SUPERVISOR = {
   name: 'Ms. Yasodha Vimukthi',
   email: 'yasodhav@eng.pdn.ac.lk',
   role: 'Project Supervisor · Dept. of Computer Engineering',
+  photo: 'images/team/supervisor.jpg',
 };

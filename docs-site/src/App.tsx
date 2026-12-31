@@ -786,10 +786,20 @@ export default function App() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {TEAM_MEMBERS.map((m, idx) => (
               <Reveal key={m.eNumber} delay={idx * 70}>
-                <div className="h-full rounded-2xl border border-slate-800 bg-slate-950 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-lg hover:shadow-cyan-500/10">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-sky-500/20 border border-cyan-500/30 font-mono text-sm font-bold text-cyan-300">
-                    {m.initials}
-                  </div>
+                <div className="group h-full rounded-2xl border border-slate-800 bg-slate-950 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-lg hover:shadow-cyan-500/10">
+                  {m.photo ? (
+                    <div className="h-16 w-16 overflow-hidden rounded-2xl border border-cyan-500/40 bg-slate-900 shadow-md shadow-cyan-950/50">
+                      <img
+                        src={`${import.meta.env.BASE_URL}${m.photo}`}
+                        alt={m.name}
+                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500/20 to-sky-500/20 border border-cyan-500/30 font-mono text-base font-bold text-cyan-300">
+                      {m.initials}
+                    </div>
+                  )}
                   <div className="mt-4 font-mono text-xs text-cyan-400">{m.eNumber}</div>
                   <h3 className="mt-0.5 text-base font-semibold text-white">{m.name}</h3>
                   <div className="mt-3 flex flex-col gap-1.5">
@@ -816,10 +826,19 @@ export default function App() {
           </div>
 
           <Reveal delay={140}>
-            <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <div className="font-mono text-xs uppercase tracking-wider text-slate-400">{SUPERVISOR.role}</div>
-                <div className="mt-1 text-base font-semibold text-white">{SUPERVISOR.name}</div>
+            <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-cyan-500/40 bg-slate-900">
+                  <img
+                    src={`${import.meta.env.BASE_URL}${SUPERVISOR.photo}`}
+                    alt={SUPERVISOR.name}
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <div>
+                  <div className="font-mono text-xs uppercase tracking-wider text-slate-400">{SUPERVISOR.role}</div>
+                  <div className="mt-1 text-base font-semibold text-white">{SUPERVISOR.name}</div>
+                </div>
               </div>
               <a
                 href={`mailto:${SUPERVISOR.email}`}
