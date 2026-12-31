@@ -15,6 +15,110 @@ export const SYRINGE_PROFILES: SyringeProfile[] = [
   { id: 'terumo-50', label: '50 mL (Terumo SS)', brand: 'Terumo SS', volumeMl: 50, innerDiameterMm: 27.6, innerAreaMm2: 598.3 },
 ];
 
+export const PROBLEM_SOLUTION = [
+  {
+    problem: 'High Cost of Commercial Pumps',
+    solutions: ['Cost-effective Smart Syringe Infusion Pump (~22,500 LKR BOM)'],
+  },
+  {
+    problem: 'Low User-Friendliness of Existing Systems',
+    solutions: [
+      'Simple & Intuitive TFT + Touch UI',
+      'Automatic Syringe Size Detection (VL53L0X)',
+      'Drug Library with Dose Limits',
+      'Patient-Based Infusion History',
+    ],
+  },
+  {
+    problem: 'No Remote Visibility',
+    solutions: ['IoT-Based Remote Monitoring (Nurse Station & Mobile Dashboard)'],
+  },
+];
+
+export const DATA_CONTROL_PIPELINES = [
+  {
+    color: 'amber',
+    steps: [
+      { title: 'VL53L0X Laser Distance', link: 'mm' },
+      { title: 'Stroke & Volume Calculation', link: 'Δx' },
+      { title: 'Displacement Verification Loop', link: 'STEP / DIR' },
+      { title: 'Stepper Motor Driver Pulse', link: null },
+    ],
+  },
+  {
+    color: 'sky',
+    steps: [
+      { title: 'HX711 Force Load Cell', link: 'ADC' },
+      { title: 'Force Scaling & dF/dt Derivative', link: 'dF/dt' },
+      { title: 'Dual Occlusion Safety Engine', link: 'Graphics' },
+      { title: 'ILI9341 Bedside GUI Render', link: null },
+    ],
+  },
+  {
+    color: 'emerald',
+    steps: [
+      { title: 'XPT2046 Touch Controller', link: '(X, Y)' },
+      { title: 'Touch Command Dispatcher', link: 'Events' },
+      { title: 'Main Pump State Machine', link: 'WS Data' },
+      { title: 'Asynchronous Web Server', link: null },
+    ],
+  },
+  {
+    color: 'rose',
+    steps: [
+      { title: 'Syringe Barrel Profiles', link: 'Config' },
+      { title: 'Audit Event Packager', link: 'Logs' },
+      { title: 'LittleFS Flash Storage', link: 'CSV / JSON' },
+      { title: 'Nurse Station & Mobile Clients', link: null },
+    ],
+  },
+];
+
+export const DESIGN_RATIONALE = [
+  {
+    pillar: 'Efficiency',
+    accent: 'cyan',
+    points: [
+      'T8 Lead Screw (2 mm lead) for high mechanical precision',
+      '1/16 Microstepping (TMC2209) for smooth low-flow delivery',
+      'Hardware Timer ISRs for jitter-free STEP pulses',
+      'Lightweight ~1 Hz JSON telemetry payload',
+    ],
+  },
+  {
+    pillar: 'Dependability',
+    accent: 'emerald',
+    points: [
+      'Pressure-based occlusion threshold (P = F / A) across syringe sizes',
+      'Dual-path alarms (local buzzer/LED + remote Telegram/Web)',
+      'Hardware NC home & end-of-travel endstops',
+      'FreeRTOS task watchdog timer (WDT) recovery',
+    ],
+  },
+  {
+    pillar: 'Security & Privacy',
+    accent: 'rose',
+    points: [
+      'Read-only remote monitoring & confirmed Emergency Stop',
+      'WPA2 Wi-Fi network isolation',
+      'Offline-first safety: local control independent of Wi-Fi',
+      'Strict separation of simulated demo & real hardware telemetry',
+    ],
+  },
+];
+
+export const INFRASTRUCTURE_ROWS = [
+  { category: 'Controller', part: 'ESP32 / ESP32-S3 DevKit', role: 'Dual-core 240 MHz, Wi-Fi/BT, FreeRTOS', power: '3.3 V / 5 V', source: 'USB / LM2596' },
+  { category: 'Motor Driver', part: 'TMC2209', role: '1/16 µstep, UART config, stall detect', power: '12 V VM + 3.3 V', source: 'Battery + ESP32' },
+  { category: 'Stepper Motor', part: 'NEMA 17', role: 'T8 lead screw, 2 mm lead, 1600 steps/mm', power: '12 V, 0.3–0.8 A', source: 'Battery branch A' },
+  { category: 'Force Sensor', part: '5 kg Load Cell + HX711', role: '24-bit ADC, ~10 Hz, GPIO CLK/DAT', power: '3.3 V, ~2 mA', source: 'ESP32 3.3 V' },
+  { category: 'ToF Sensor', part: 'VL53L0X', role: 'I2C, up to 2 m, mm precision', power: '3.3 V, ~20 mA', source: 'ESP32 3.3 V' },
+  { category: 'Display', part: '2.4" ILI9341 TFT + XPT2046', role: 'SPI, 240×320, 5 Hz refresh + Touch', power: '3.3 V, 80–120 mA', source: 'ESP32 3.3 V' },
+  { category: 'Endstops', part: '2× Micro Limit Switch', role: 'GPIO interrupt, home + end-of-travel', power: '3.3 V logic', source: 'ESP32 GPIO' },
+  { category: 'Power Reg.', part: 'LM2596 Buck Converter', role: '12 V to 5.00 V regulated logic rail', power: 'Input ≤ 40 V', source: 'Battery branch B' },
+  { category: 'Battery', part: '12 V Li-ion / SLA', role: '2 A fuse + switch; R-divider for ADC', power: '12 V nominal', source: 'Primary source' },
+];
+
 export const PINOUT_ROWS = [
   { fn: 'Stepper STEP', gpio: '16', category: 'Motion', notes: 'Hardware timer step pulse output' },
   { fn: 'Stepper DIR', gpio: '17', category: 'Motion', notes: 'HIGH = infuse/forward; LOW = retract' },
@@ -28,6 +132,25 @@ export const PINOUT_ROWS = [
   { fn: 'WS2812 RGB LED', gpio: '48', category: 'HMI', notes: 'Addressable status indicator LED' },
 ];
 
+export const TIMELINE_PHASES = [
+  { phase: 'Phase 0: Setup', weeks: 'Wk 1', start: 1, span: 2, color: 'bg-cyan-500', desc: 'Project initialization, repo & toolchain setup' },
+  { phase: 'Phase 1: Learn Parts', weeks: 'Wk 2–5', start: 2, span: 4, color: 'bg-teal-500', desc: 'Hardware component validation & datasheet study' },
+  { phase: 'Phase 2: Mechanism', weeks: 'Wk 4–8', start: 4, span: 5, color: 'bg-slate-500', desc: '3D print, assemble drivetrain, load cell & cradle, enclosure' },
+  { phase: 'Phase 3: Firmware', weeks: 'Wk 6–11', start: 6, span: 6, color: 'bg-emerald-500', desc: 'Motor speed, flow calc, UI, endstops, occlusion, alarm manager' },
+  { phase: 'Phase 4: Calibration', weeks: 'Wk 10–14', start: 10, span: 5, color: 'bg-blue-500', desc: 'Weigh dispensed water, tune occlusion thresholds, fault tests' },
+  { phase: 'Phase 5: Monitoring App', weeks: 'Wk 9–15', start: 9, span: 7, color: 'bg-rose-500', desc: 'Live dashboard (MQTT/FastAPI/TimescaleDB), offline alerts' },
+  { phase: 'Phase 6: Integration', weeks: 'Wk 14–18', start: 14, span: 5, color: 'bg-violet-500', desc: 'Full integration, final testing, demo prep, final report' },
+];
+
+export const DEMO_PLAN = [
+  { step: 1, title: 'Power On & Self-Check', desc: 'Verify rail voltages, sensor readiness (HX711, VL53L0X), and home endstop.' },
+  { step: 2, title: 'Syringe Auto-Detection', desc: 'Mount syringe in V-cradle; VL53L0X measures outer diameter and suggests profile.' },
+  { step: 3, title: 'Normal Infusion Run', desc: 'Start water infusion at target mL/hr; track live step-based volume and remote telemetry.' },
+  { step: 4, title: 'Occlusion Alarm', desc: 'Clamp line to trigger pressure-scaled threshold; verify instant motor halt & dual-path alarms.' },
+  { step: 5, title: 'Low Battery Warning', desc: 'Simulate supply drop (< 10.5 V warn, < 9.5 V safe-stop) with graduated LED/buzzer alerts.' },
+  { step: 6, title: 'Wi-Fi Disconnect Resilience', desc: 'Drop AP mid-infusion; confirm uninterrupted local pumping and offline alarm integrity.' },
+];
+
 export const FAULT_MATRIX = [
   { test: 'Wi-Fi Disconnect', action: 'Disable AP during active infusion', expected: 'Local alarms unaffected; motor continues safely', status: 'Fail-Safe' },
   { test: 'HX711 Disconnect', action: 'Unplug HX711 clock mid-infusion', expected: 'Enters SENSOR_FAULT within 3 s; motor stops', status: 'Critical Stop' },
@@ -38,28 +161,34 @@ export const FAULT_MATRIX = [
 ];
 
 export const BUDGET_ITEMS = [
-  { id: 1, item: 'Microcontroller', spec: 'ESP32 / ESP32-S3 DevKit', qty: '1', cost: 4.50, group: 'Compute' },
-  { id: 2, item: 'Stepper Motor', spec: 'NEMA 17, 1.7 A, 4-wire', qty: '1', cost: 8.00, group: 'Actuation' },
-  { id: 3, item: 'Stepper Driver', spec: 'TMC2209 UART module (1/16 µstep)', qty: '1', cost: 5.50, group: 'Actuation' },
-  { id: 4, item: 'Lead Screw', spec: 'T8, 200 mm, 2 mm lead + brass nut', qty: '1', cost: 4.00, group: 'Mechanics' },
-  { id: 5, item: 'Guide Rods', spec: '8 mm × 200 mm', qty: '2', cost: 3.00, group: 'Mechanics' },
-  { id: 6, item: 'Linear Bearings', spec: 'LM8UU', qty: '2', cost: 2.00, group: 'Mechanics' },
-  { id: 7, item: 'Coupler + Bearing', spec: 'Flexible jaw coupler + 608ZZ', qty: '1', cost: 2.50, group: 'Mechanics' },
-  { id: 8, item: 'Force Sensor', spec: '5 kg bar load cell + HX711 PCB', qty: '1', cost: 3.50, group: 'Sensors' },
-  { id: 9, item: 'ToF Sensor', spec: 'VL53L0X (I2C)', qty: '1', cost: 4.00, group: 'Sensors' },
-  { id: 10, item: 'Limit Switches', spec: 'Micro-switch NC', qty: '2', cost: 1.50, group: 'Safety' },
-  { id: 11, item: 'TFT Display', spec: '2.4" ILI9341 SPI (240×320)', qty: '1', cost: 7.00, group: 'HMI' },
-  { id: 12, item: 'Push Buttons', spec: 'Momentary tactile 6×6 mm', qty: '4', cost: 1.00, group: 'HMI' },
-  { id: 13, item: 'Buzzer & LEDs', spec: 'Active piezo buzzer + R/Y/G LEDs', qty: '1 set', cost: 1.30, group: 'Safety' },
-  { id: 14, item: 'Power & Protection', spec: 'LM2596 buck, 12 V 3S battery, 2 A fuse, cap, resistors', qty: '1 set', cost: 21.70, group: 'Power' },
-  { id: 15, item: 'Enclosure & Misc.', spec: 'PETG filament (~300 g) + wiring/headers', qty: '1 set', cost: 11.00, group: 'Mechanics' },
+  { id: 1, item: 'ESP32 38-pin Dev Board', qty: 1, cost: 1600, category: 'Controller' },
+  { id: 2, item: 'NEMA 17 Stepper Motor', qty: 1, cost: 2800, category: 'Drive' },
+  { id: 3, item: 'TMC2209 Driver Module', qty: 1, cost: 1800, category: 'Drive' },
+  { id: 4, item: 'T8 Lead Screw 200 mm + Brass Nut', qty: 1, cost: 1800, category: 'Drive' },
+  { id: 5, item: '8 mm Guide Rods ×2 + LM8UU', qty: 1, cost: 1650, category: 'Drive' },
+  { id: 6, item: 'Flexible Coupler + 608ZZ Bearing', qty: 1, cost: 700, category: 'Drive' },
+  { id: 7, item: '5 kg Load Cell + HX711 Module', qty: 1, cost: 850, category: 'Sensor' },
+  { id: 8, item: 'VL53L0X ToF Sensor Module', qty: 1, cost: 800, category: 'Sensor' },
+  { id: 9, item: 'Micro Limit Switch ×2', qty: 2, cost: 460, category: 'Sensor' },
+  { id: 10, item: '2.4" ILI9341 TFT Display', qty: 1, cost: 3050, category: 'Interface' },
+  { id: 11, item: 'Push Buttons ×4', qty: 4, cost: 50, category: 'Interface' },
+  { id: 12, item: 'Buzzer (active) + LEDs R/Y/G', qty: 1, cost: 200, category: 'Interface' },
+  { id: 13, item: 'LM2596 Buck Converter Module', qty: 1, cost: 450, category: 'Power' },
+  { id: 14, item: '12 V 2 A DC Power Adapter', qty: 1, cost: 1950, category: 'Power' },
+  { id: 15, item: 'Fuse Holder + 2 A Fuse', qty: 1, cost: 525, category: 'Power' },
+  { id: 16, item: 'Resistors 10 kΩ + 2.2 kΩ', qty: 2, cost: 30, category: 'Power' },
+  { id: 17, item: '100 µF Capacitor', qty: 1, cost: 90, category: 'Power' },
+  { id: 18, item: 'Miscellaneous (wire, headers)', qty: 1, cost: 400, category: 'Other' },
+  { id: 19, item: 'PETG Filament (~300 g)', qty: 1, cost: 1900, category: 'Enclosure' },
 ];
 
+export const ESTIMATED_TOTAL_LKR = 22500;
+
 export const TEAM_MEMBERS = [
-  { name: 'Inuwara S.A.T.', eNumber: 'E/22/154', email: 'e22154@eng.pdn.ac.lk', initials: 'SI' },
-  { name: 'Kumara R.M.S.S.', eNumber: 'E/22/203', email: 'e22203@eng.pdn.ac.lk', initials: 'SK' },
-  { name: 'Liyanage H.M.', eNumber: 'E/22/211', email: 'e22211@eng.pdn.ac.lk', initials: 'HL' },
-  { name: 'A.W.H. Panchani', eNumber: 'E/22/269', email: 'e22269@eng.pdn.ac.lk', initials: 'HP' },
+  { name: 'Inuwara S.A.T.', eNumber: 'E/22/154', email: 'e22154@eng.pdn.ac.lk', initials: 'SI', portfolio: 'https://www.thecn.com/TI218' },
+  { name: 'Kumara R.M.S.S.', eNumber: 'E/22/203', email: 'e22203@eng.pdn.ac.lk', initials: 'SK', portfolio: 'https://www.thecn.com/SK2527' },
+  { name: 'Liyanage H.M.', eNumber: 'E/22/211', email: 'e22211@eng.pdn.ac.lk', initials: 'HL', portfolio: 'https://www.thecn.com/HL990' },
+  { name: 'A.W.H. Panchani', eNumber: 'E/22/269', email: 'e22269@eng.pdn.ac.lk', initials: 'HP', portfolio: 'https://www.thecn.com/HW688' },
 ];
 
 export const SUPERVISOR = {

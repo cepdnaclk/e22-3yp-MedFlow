@@ -2,12 +2,16 @@ import { useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
   Cpu,
   Database,
   ExternalLink,
   GitBranch,
   Layers,
   Mail,
+  PlayCircle,
   Radio,
   ShieldCheck,
   Syringe,
@@ -16,19 +20,25 @@ import {
 import { KinematicSimulator } from './components/KinematicSimulator';
 import {
   BUDGET_ITEMS,
+  DATA_CONTROL_PIPELINES,
+  DEMO_PLAN,
+  DESIGN_RATIONALE,
+  ESTIMATED_TOTAL_LKR,
   FAULT_MATRIX,
+  INFRASTRUCTURE_ROWS,
   PINOUT_ROWS,
+  PROBLEM_SOLUTION,
   SUPERVISOR,
   TEAM_MEMBERS,
+  TIMELINE_PHASES,
 } from './data/projectData';
 
-type DesignTab = 'pinout' | 'firmware' | 'platform';
+type DesignTab = 'pinout' | 'infrastructure' | 'firmware' | 'platform';
 
 const REPO_URL = 'https://github.com/cepdnaclk/e22-3yp-MedFlow';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<DesignTab>('pinout');
-  const totalBudget = BUDGET_ITEMS.reduce((sum, item) => sum + item.cost, 0);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -42,15 +52,16 @@ export default function App() {
             <div>
               <span className="text-base font-bold tracking-tight text-white">MedFlow</span>
               <span className="ml-2 hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-300 sm:inline-block">
-                CO3060 · 3YP
+                GROUP 19 · CO3060
               </span>
             </div>
           </a>
 
-          <nav className="hidden items-center gap-6 text-sm text-slate-300 md:flex">
-            <a href="#overview" className="hover:text-cyan-300 transition">Overview</a>
+          <nav className="hidden items-center gap-5 text-sm text-slate-300 md:flex">
+            <a href="#motivation" className="hover:text-cyan-300 transition">Motivation</a>
             <a href="#architecture" className="hover:text-cyan-300 transition">Architecture</a>
             <a href="#designs" className="hover:text-cyan-300 transition">Design</a>
+            <a href="#timeline" className="hover:text-cyan-300 transition">Timeline</a>
             <a href="#testing" className="hover:text-cyan-300 transition">Testing</a>
             <a href="#budget" className="hover:text-cyan-300 transition">Budget</a>
             <a href="#team" className="hover:text-cyan-300 transition">Team</a>
@@ -77,20 +88,20 @@ export default function App() {
             <div className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-medium text-cyan-300">
                 <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                University of Peradeniya · Dept. of Computer Engineering
+                Group 19 · CO3060 Computer Systems Design Project
               </div>
 
               <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl leading-[1.12]">
                 Smart Syringe Infusion Pump with{' '}
                 <span className="bg-gradient-to-r from-cyan-400 to-sky-400 bg-clip-text text-transparent">
-                  Remote Telemetry
+                  Remote Monitoring
                 </span>
               </h1>
 
               <p className="text-base leading-relaxed text-slate-300 sm:text-lg">
-                <strong>MedFlow</strong> is an educational dual-core ESP32-S3 syringe infusion pump
-                prototype featuring deterministic stepper actuation, ToF syringe diameter detection,
-                pressure-scaled occlusion alarms, and real-time MQTT + TimescaleDB monitoring.
+                <strong>MedFlow</strong> delivers low-cost, high-precision IoT-connected infusion
+                control—combining dual-core ESP32-S3 deterministic actuation, automatic syringe
+                detection, pressure-scaled occlusion protection, and live ward/mobile telemetry.
               </p>
 
               {/* Key Stats */}
@@ -104,8 +115,8 @@ export default function App() {
                   <div className="text-xs text-slate-400">mL/hr flow range</div>
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <div className="font-mono text-lg font-bold text-cyan-300">≤ 5%</div>
-                  <div className="text-xs text-slate-400">gravimetric tolerance</div>
+                  <div className="font-mono text-lg font-bold text-cyan-300">22.5k</div>
+                  <div className="text-xs text-slate-400">LKR est. prototype</div>
                 </div>
               </div>
 
@@ -146,22 +157,51 @@ export default function App() {
         </div>
       </section>
 
-      {/* Overview / Features */}
-      <section id="overview" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      {/* Motivation & Background: Problem vs Solution */}
+      <section id="motivation" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="mb-10 max-w-2xl">
-          <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">01 · Overview</div>
-          <h2 className="mt-2 text-3xl font-bold text-white">Engineering Highlights</h2>
+          <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">01 · Motivation & Background</div>
+          <h2 className="mt-2 text-3xl font-bold text-white">The Problem & Our Solution</h2>
           <p className="mt-2 text-slate-400">
-            Built to bridge precision mechatronics with modern IoT observability while keeping safety-critical motion control isolated on dedicated hardware.
+            Bridging the affordability, usability, and remote-visibility gaps of conventional infusion systems.
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-4">
+          {PROBLEM_SOLUTION.map((row) => (
+            <div
+              key={row.problem}
+              className="grid items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900/50 p-5 md:grid-cols-12"
+            >
+              <div className="md:col-span-5 flex items-center gap-3">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-400" />
+                <span className="font-semibold text-rose-200">{row.problem}</span>
+              </div>
+              <div className="hidden md:flex md:col-span-1 justify-center text-cyan-400">
+                <ArrowRight className="h-5 w-5" />
+              </div>
+              <div className="md:col-span-6 flex flex-wrap gap-2">
+                {row.solutions.map((sol) => (
+                  <span
+                    key={sol}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-cyan-400" />
+                    {sol}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* 6 Engineering Highlights */}
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
               icon: Activity,
               title: 'Deterministic Stepper Drive',
-              desc: 'NEMA 17 + TMC2209 (1/16 µstep) driving a 2 mm-lead T8 screw at 1600 steps/mm via Core 1 hardware timer ISRs.',
+              desc: 'NEMA 17 + TMC2209 (1/16 µstep) driving a 2 mm-lead T8 screw at 1600 steps/mm via hardware timer ISRs.',
             },
             {
               icon: Syringe,
@@ -170,13 +210,13 @@ export default function App() {
             },
             {
               icon: ShieldCheck,
-              title: 'Pressure-Scaled Occlusion',
-              desc: '5 kg load cell + HX711 evaluates P = F / A so occlusion thresholds scale accurately across 5 mL to 50/60 mL syringes.',
+              title: 'Pressure & dF/dt Occlusion',
+              desc: '5 kg load cell + HX711 evaluates P = F / A and force derivative dF/dt for rapid occlusion detection across syringe sizes.',
             },
             {
               icon: Wrench,
               title: 'Independent Local Safety',
-              desc: 'NC home & end-of-travel microswitch ISRs, local piezo buzzer, WS2812/RGB LEDs, and task watchdogs operate offline.',
+              desc: 'NC home & end-of-travel microswitch ISRs, local piezo buzzer, RGB LEDs, LittleFS audit logs, and task watchdogs.',
             },
             {
               icon: Radio,
@@ -185,7 +225,7 @@ export default function App() {
             },
             {
               icon: Database,
-              title: 'React Dashboard & Alerts',
+              title: 'Nurse Station & Mobile UI',
               desc: 'Basic/Advanced telemetry modes, warning/critical Event Log, patient-linked Infusion Sessions, and Telegram push alerts.',
             },
           ].map((f) => (
@@ -207,82 +247,97 @@ export default function App() {
       <section id="architecture" className="border-y border-slate-900 bg-slate-900/30">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="mb-10 max-w-2xl">
-            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">02 · Solution Architecture</div>
-            <h2 className="mt-2 text-3xl font-bold text-white">Three-Tier Decoupled Architecture</h2>
+            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">02 · System Architecture</div>
+            <h2 className="mt-2 text-3xl font-bold text-white">Multi-Tier Edge-to-Ward Architecture</h2>
             <p className="mt-2 text-slate-400">
-              Real-time actuation and safety interlocks never wait on Wi-Fi, MQTT, or database I/O.
+              Scalable across multiple bedside pump nodes while keeping embedded safety and actuation deterministic.
             </p>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* Layer 1 */}
-            <div className="rounded-2xl border border-cyan-500/30 bg-slate-950 p-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-cyan-400">LAYER 1 · EDGE</span>
-                <Cpu className="h-5 w-5 text-cyan-400" />
+          {/* 4-Tier Cards */}
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-sky-500/30 bg-slate-950 p-5">
+              <div className="font-mono text-xs text-sky-400">TIER 1 · EDGE UNITS</div>
+              <h3 className="mt-1.5 text-base font-bold text-white">Bedside Patient Nodes</h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                Smart Pump Node 1, Node 2, and additional hospital beds connected over local Wi-Fi (MQTT / HTTP / WebSocket).
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-500/30 bg-slate-950 p-5">
+              <div className="font-mono text-xs text-emerald-400">TIER 2A · HARDWARE</div>
+              <h3 className="mt-1.5 text-base font-bold text-white">Physical Subsystems</h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                VL53L0X + HX711 + XPT2046 Touch inputs → Dual-core 240 MHz ESP32/ESP32-S3 → NEMA 17 + ILI9341 LCD.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-violet-500/30 bg-slate-950 p-5">
+              <div className="font-mono text-xs text-violet-400">TIER 2B · FIRMWARE</div>
+              <h3 className="mt-1.5 text-base font-bold text-white">Embedded Services</h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                LittleFS audit logs & calibration, Pump State Machine, Predictive Occlusion (dF/dt), Auto-Syringe Profiling, Async Web Server.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-amber-500/30 bg-slate-950 p-5">
+              <div className="font-mono text-xs text-amber-400">TIER 3 · MONITORING</div>
+              <h3 className="mt-1.5 text-base font-bold text-white">User & Ward Access</h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                Local Bedside Touch UI, Nurse Station Multicard Ward Overview (FastAPI + TimescaleDB), and Handheld Mobile Dashboard.
+              </p>
+            </div>
+          </div>
+
+          {/* Data & Control Flow Pipelines */}
+          <div className="mt-10 rounded-2xl border border-slate-800 bg-slate-950 p-6">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-white">Data & Control Flow Pipelines</h3>
+                <p className="text-xs text-slate-400">End-to-end sensing, processing, safety control loops, and telemetry</p>
               </div>
-              <h3 className="mt-2 text-lg font-bold text-white">ESP32-S3 Dual-Core</h3>
-              <div className="mt-4 space-y-3 text-sm">
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <div className="font-mono text-xs font-semibold text-emerald-300">Core 1 — Motion & Safety</div>
-                  <p className="mt-1 text-xs text-slate-400">
-                    HW timer step ISR, HX711 occlusion check, VL53L0X ToF read, limit switch ISRs, ILI9341 TFT.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <div className="font-mono text-xs font-semibold text-sky-300">Core 0 — Telemetry</div>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Non-blocking Wi-Fi & MQTT publishing to <code className="text-slate-300">medflow/&#123;id&#125;/telemetry</code> and status topics.
-                  </p>
-                </div>
+              <div className="flex items-center gap-4 text-xs font-mono">
+                <span className="text-cyan-300">──▶ Data / Metrics</span>
+                <span className="text-amber-300">╌╌▶ Control / Events</span>
               </div>
             </div>
 
-            {/* Layer 2 */}
-            <div className="rounded-2xl border border-sky-500/30 bg-slate-950 p-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-sky-400">LAYER 2 · BACKEND</span>
-                <Database className="h-5 w-5 text-sky-400" />
-              </div>
-              <h3 className="mt-2 text-lg font-bold text-white">Dockerized Data Platform</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
-                <li className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <span className="font-semibold text-white">Eclipse Mosquitto</span>
-                  <p className="text-xs text-slate-400">MQTT broker on ports 1883 (TCP) & 9001 (WebSocket).</p>
-                </li>
-                <li className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <span className="font-semibold text-white">FastAPI Gateway</span>
-                  <p className="text-xs text-slate-400">MQTT ingestion, REST endpoints, and live WebSocket streaming.</p>
-                </li>
-                <li className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <span className="font-semibold text-white">PostgreSQL 16 + TimescaleDB</span>
-                  <p className="text-xs text-slate-400">Time-partitioned telemetry hypertable & Alembic migrations.</p>
-                </li>
-              </ul>
+            <div className="space-y-3">
+              {DATA_CONTROL_PIPELINES.map((pipe, idx) => (
+                <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                  {pipe.steps.map((st) => (
+                    <div
+                      key={st.title}
+                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 text-xs"
+                    >
+                      <span className="font-medium text-slate-200">{st.title}</span>
+                      {st.link && (
+                        <span className="ml-2 shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
+                          {st.link} →
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ))}
             </div>
+          </div>
 
-            {/* Layer 3 */}
-            <div className="rounded-2xl border border-indigo-500/30 bg-slate-950 p-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-indigo-400">LAYER 3 · CLIENT</span>
-                <Layers className="h-5 w-5 text-indigo-400" />
+          {/* Key Design Choices & Rationale */}
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {DESIGN_RATIONALE.map((d) => (
+              <div key={d.pillar} className="rounded-2xl border border-slate-800 bg-slate-950 p-6">
+                <div className="font-mono text-xs uppercase tracking-wider text-cyan-400">{d.pillar}</div>
+                <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
+                  {d.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <h3 className="mt-2 text-lg font-bold text-white">Dashboard & Notifications</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
-                <li className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <span className="font-semibold text-white">React + TypeScript + Tailwind</span>
-                  <p className="text-xs text-slate-400">Basic/Advanced live views, fleet status, and synthetic demo mode.</p>
-                </li>
-                <li className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <span className="font-semibold text-white">Infusion Sessions & Event Log</span>
-                  <p className="text-xs text-slate-400">Patient-linked session history and warning/critical alarm filtering.</p>
-                </li>
-                <li className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <span className="font-semibold text-white">Telegram Bot Alerts</span>
-                  <p className="text-xs text-slate-400">Instant push notifications on occlusion, empty, or sensor fault events.</p>
-                </li>
-              </ul>
-            </div>
+            ))}
           </div>
         </div>
       </section>
@@ -295,10 +350,11 @@ export default function App() {
             <h2 className="mt-2 text-3xl font-bold text-white">Technical Design Details</h2>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1">
+          <div className="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-900 p-1">
             {(
               [
                 ['pinout', 'ESP32-S3 Pinout'],
+                ['infrastructure', 'Power & Infra'],
                 ['firmware', 'State Machine'],
                 ['platform', 'Software Stack'],
               ] as const
@@ -349,6 +405,40 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === 'infrastructure' && (
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-800 bg-slate-900/80 text-xs uppercase text-slate-400 font-mono">
+                    <tr>
+                      <th className="px-5 py-3.5">Category</th>
+                      <th className="px-5 py-3.5">Part</th>
+                      <th className="px-5 py-3.5">Role / Notes</th>
+                      <th className="px-5 py-3.5">Voltage / Current</th>
+                      <th className="px-5 py-3.5">Powered From</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/70">
+                    {INFRASTRUCTURE_ROWS.map((row) => (
+                      <tr key={row.category} className="hover:bg-slate-900/60">
+                        <td className="px-5 py-3 font-mono text-xs text-cyan-300">{row.category}</td>
+                        <td className="px-5 py-3 font-medium text-white">{row.part}</td>
+                        <td className="px-5 py-3 text-slate-400">{row.role}</td>
+                        <td className="px-5 py-3 font-mono text-xs text-slate-300">{row.power}</td>
+                        <td className="px-5 py-3 text-slate-400">{row.source}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 px-4 py-3 font-mono text-xs text-cyan-200">
+              Power Path: 12 V Bat (+) → Fuse 2 A → Switch → [Rail A: TMC2209 VM (+ 100 µF cap)] | [Rail B: LM2596 → 5.00 V → ESP32 → 3.3 V Sensors & TFT]
+            </div>
+          </div>
+        )}
+
         {activeTab === 'firmware' && (
           <div className="grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
@@ -377,7 +467,7 @@ export default function App() {
               </div>
               <p className="mt-4 text-sm text-slate-400">
                 Critical faults (<code className="text-slate-200">OCCLUSION</code>, <code className="text-slate-200">END_OF_TRAVEL</code>, <code className="text-slate-200">SENSOR_FAULT</code>)
-                halt the stepper immediately, fire local buzzer/LED alarms, and require operator acknowledgment to return to <code className="text-slate-200">IDLE</code>.
+                halt the stepper immediately, fire local buzzer/LED alarms, log to LittleFS, and require operator acknowledgment to return to <code className="text-slate-200">IDLE</code>.
               </p>
             </div>
           </div>
@@ -396,7 +486,7 @@ export default function App() {
               <div className="font-mono text-xs text-sky-400">BACKEND</div>
               <h3 className="mt-1 text-base font-semibold text-white">FastAPI + TimescaleDB</h3>
               <p className="mt-2 text-sm text-slate-400">
-                REST endpoints for patients and infusion sessions, Alembic schema migrations, and WebSocket telemetry relay.
+                Mosquitto MQTT ingestion, REST endpoints for patients and infusion sessions, Alembic migrations, and WebSocket telemetry relay.
               </p>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
@@ -410,18 +500,78 @@ export default function App() {
         )}
       </section>
 
-      {/* Testing & Validation */}
-      <section id="testing" className="border-y border-slate-900 bg-slate-900/30">
+      {/* 18-Week Project Timeline */}
+      <section id="timeline" className="border-t border-slate-900 bg-slate-900/30">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="mb-10 max-w-2xl">
-            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">04 · Testing & Validation</div>
-            <h2 className="mt-2 text-3xl font-bold text-white">Gravimetric & Fail-Safe Verification</h2>
+            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">04 · Project Timeline</div>
+            <h2 className="mt-2 text-3xl font-bold text-white flex items-center gap-2.5">
+              <Calendar className="h-7 w-7 text-cyan-400" />
+              18-Week Development Plan
+            </h2>
+            <p className="mt-2 text-slate-400">
+              Six structured phases from hardware bring-up and 3D-printed enclosure to gravimetric calibration and full-stack integration.
+            </p>
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 p-6">
+            {TIMELINE_PHASES.map((p) => {
+              const leftPct = ((p.start - 1) / 18) * 100;
+              const widthPct = (p.span / 18) * 100;
+              return (
+                <div key={p.phase} className="grid items-center gap-3 md:grid-cols-12">
+                  <div className="md:col-span-3">
+                    <div className="text-sm font-semibold text-white">{p.phase}</div>
+                    <div className="font-mono text-[11px] text-cyan-400">{p.weeks}</div>
+                  </div>
+                  <div className="md:col-span-9">
+                    <div className="relative h-8 w-full rounded-lg bg-slate-900 border border-slate-800/80 overflow-hidden">
+                      <div
+                        className={`absolute top-1 bottom-1 rounded-md ${p.color} opacity-85 flex items-center px-2.5 text-[11px] font-medium text-white truncate`}
+                        style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                        title={p.desc}
+                      >
+                        {p.desc}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Testing & Demonstration Plan */}
+      <section id="testing" className="border-y border-slate-900 bg-slate-950">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <div className="mb-10 max-w-2xl">
+            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">05 · Testing & Demonstration</div>
+            <h2 className="mt-2 text-3xl font-bold text-white">Gravimetric, Fail-Safe & Demo Plan</h2>
             <p className="mt-2 text-slate-400">
               All physical tests use degassed water (1 mL ≈ 1 g) on a calibrated digital scale with a ±5% accuracy target across 10–100 mL/hr.
             </p>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+          {/* 6-Step Demo Plan */}
+          <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {DEMO_PLAN.map((d) => (
+              <div key={d.step} className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/15 font-mono text-xs font-bold text-cyan-300 border border-cyan-500/30">
+                    {d.step}
+                  </span>
+                  <h3 className="text-sm font-semibold text-white flex items-center gap-1.5">
+                    <PlayCircle className="h-4 w-4 text-cyan-400" />
+                    {d.title}
+                  </h3>
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-slate-400">{d.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/40">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-800 bg-slate-900/80 font-mono text-xs uppercase text-slate-400">
@@ -456,11 +606,11 @@ export default function App() {
       <section id="budget" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">05 · Detailed Budget</div>
+            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">06 · Detailed Budget</div>
             <h2 className="mt-2 text-3xl font-bold text-white">Bill of Materials</h2>
           </div>
           <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 font-mono text-sm text-cyan-300">
-            Estimated Total: <strong>~USD {totalBudget.toFixed(2)}</strong>
+            Estimated Total: <strong>{ESTIMATED_TOTAL_LKR.toLocaleString()} LKR</strong>
           </div>
         </div>
 
@@ -471,9 +621,9 @@ export default function App() {
                 <tr>
                   <th className="px-5 py-3.5">#</th>
                   <th className="px-5 py-3.5">Component</th>
-                  <th className="px-5 py-3.5">Specification</th>
+                  <th className="px-5 py-3.5">Category</th>
                   <th className="px-5 py-3.5 text-center">Qty</th>
-                  <th className="px-5 py-3.5 text-right">Est. Cost (USD)</th>
+                  <th className="px-5 py-3.5 text-right">Unit / Est. Cost (LKR)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -481,9 +631,13 @@ export default function App() {
                   <tr key={b.id} className="hover:bg-slate-900/60">
                     <td className="px-5 py-3 font-mono text-xs text-slate-500">{b.id}</td>
                     <td className="px-5 py-3 font-medium text-white">{b.item}</td>
-                    <td className="px-5 py-3 text-slate-400">{b.spec}</td>
+                    <td className="px-5 py-3">
+                      <span className="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-300">
+                        {b.category}
+                      </span>
+                    </td>
                     <td className="px-5 py-3 text-center font-mono text-slate-300">{b.qty}</td>
-                    <td className="px-5 py-3 text-right font-mono text-cyan-300">{b.cost.toFixed(2)}</td>
+                    <td className="px-5 py-3 text-right font-mono text-cyan-300">{b.cost.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -496,8 +650,8 @@ export default function App() {
       <section id="team" className="border-t border-slate-900 bg-slate-900/30">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="mb-10 max-w-2xl">
-            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">06 · Team</div>
-            <h2 className="mt-2 text-3xl font-bold text-white">Contributors & Supervision</h2>
+            <div className="font-mono text-xs uppercase tracking-widest text-cyan-400">07 · Team</div>
+            <h2 className="mt-2 text-3xl font-bold text-white">Contributors & ePortfolios</h2>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -511,13 +665,24 @@ export default function App() {
                 </div>
                 <div className="mt-4 font-mono text-xs text-cyan-400">{m.eNumber}</div>
                 <h3 className="mt-0.5 text-base font-semibold text-white">{m.name}</h3>
-                <a
-                  href={`mailto:${m.email}`}
-                  className="mt-3 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 transition"
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  {m.email}
-                </a>
+                <div className="mt-3 flex flex-col gap-1.5">
+                  <a
+                    href={`mailto:${m.email}`}
+                    className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 transition"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    {m.email}
+                  </a>
+                  <a
+                    href={m.portfolio}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 transition"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    ePortfolio (TheCN)
+                  </a>
+                </div>
               </div>
             ))}
           </div>
@@ -542,7 +707,7 @@ export default function App() {
       <footer className="border-t border-slate-900 bg-slate-950 py-10 text-xs text-slate-500">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
           <div>
-            <span className="font-semibold text-slate-300">MedFlow · CO3060 3YP (2026)</span> — Department of Computer Engineering, University of Peradeniya
+            <span className="font-semibold text-slate-300">MedFlow · Group 19 · CO3060 3YP (2026)</span> — Department of Computer Engineering, University of Peradeniya
           </div>
           <div className="flex flex-wrap items-center gap-5">
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-cyan-300 transition">
