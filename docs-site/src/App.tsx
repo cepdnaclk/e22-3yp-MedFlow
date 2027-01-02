@@ -231,8 +231,8 @@ export default function App() {
       {/* Hero Section */}
       <section id="top" className="relative z-10 overflow-hidden border-b border-slate-200 dark:border-slate-900 bg-grid-pattern">
         <div className="relative mx-auto max-w-[1360px] px-4 py-16 sm:px-6 lg:py-24">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            <Reveal direction="left" className="lg:col-span-6 space-y-6">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <Reveal direction="left" className="lg:col-span-5 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 font-mono text-xs font-medium text-cyan-700 dark:text-cyan-300">
                 <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
                 SMART SYRINGE INFUSION SYSTEM · CO3060
@@ -291,9 +291,14 @@ export default function App() {
               </div>
             </Reveal>
 
-            <Reveal direction="right" delay={120} className="lg:col-span-6">
-              <div className="animate-float">
-                <KinematicSimulator />
+            <Reveal direction="right" delay={120} className="lg:col-span-7">
+              <div className="animate-float group relative overflow-hidden rounded-3xl border border-cyan-400/35 bg-slate-900 shadow-[0_20px_70px_-15px_rgba(6,182,212,0.35)]">
+                <img
+                  src={`${import.meta.env.BASE_URL}images/medflow-hero.jpg`}
+                  alt="MedFlow Smart Syringe Infusion Pump with Remote Monitoring"
+                  className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+                <div className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-white/20" />
               </div>
             </Reveal>
           </div>
@@ -305,6 +310,13 @@ export default function App() {
               <span>
                 <strong>Educational Water-Only Prototype:</strong> Built for CO3060 at the University of Peradeniya and tested exclusively with water. Not a certified medical device.
               </span>
+            </div>
+          </Reveal>
+
+          {/* Interactive Kinematic Model moved under the safety banner */}
+          <Reveal delay={220}>
+            <div className="mt-8">
+              <KinematicSimulator />
             </div>
           </Reveal>
         </div>
