@@ -60,6 +60,7 @@ const SUCCESS_CRITERIA = [
 const REPO_URL = 'https://github.com/cepdnaclk/e22-3yp-MedFlow';
 
 const NAV_LINKS = [
+  { id: 'top', label: 'Overview' },
   { id: 'platform', label: 'Platform' },
   { id: 'how-it-works', label: 'How it works' },
   { id: 'prototype', label: 'Prototype' },
