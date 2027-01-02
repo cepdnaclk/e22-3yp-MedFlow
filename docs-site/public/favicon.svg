@@ -1,34 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="mfBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#06b6d4" />
-      <stop offset="55%" stop-color="#0284c7" />
+    <linearGradient id="mfBg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06d6d6" />
+      <stop offset="50%" stop-color="#0284c7" />
       <stop offset="100%" stop-color="#10b981" />
-    </linearGradient>
-    <linearGradient id="mfDrop" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98" />
-      <stop offset="100%" stop-color="#cffafe" stop-opacity="0.88" />
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="url(#mfBg)" />
-  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5" />
+  <!-- Bottom-left curved swoosh -->
+  <path
+    d="M17.5 31C8.5 36.5 6.5 47.5 16.5 52.5C24.5 56.5 36.5 54 44.5 48.5C35.5 52 24.5 52.5 18.5 48.8C12 44.8 12.2 36.5 17.5 31Z"
+    fill="#ffffff"
+  />
   <!-- Precision Infusion Droplet -->
   <path
-    d="M32 11C32 11 17 27.2 17 37.5C17 45.8 23.7 52.5 32 52.5C40.3 52.5 47 45.8 47 37.5C47 27.2 32 11 32 11Z"
-    fill="url(#mfDrop)"
-    fill-opacity="0.2"
-    stroke="url(#mfDrop)"
+    d="M28.5 10.5C28.5 10.5 16.5 24.5 16.5 34.5C16.5 41.5 21.8 47 28.5 47C35.2 47 40.5 41.5 40.5 34.5C40.5 24.5 28.5 10.5 28.5 10.5Z"
+    stroke="#ffffff"
     stroke-width="2.6"
     stroke-linejoin="round"
   />
-  <!-- Telemetry Pulse Wave -->
+  <!-- ECG Pulse Wave -->
   <path
-    d="M15 37.5H24.5L28 30.5L32.5 43.5L36.5 34.5L39.5 37.5H49"
+    d="M15 34.5H22.5L25.5 27.5L29 41L32.2 31.5L34.8 34.5H40"
     stroke="#ffffff"
-    stroke-width="3"
+    stroke-width="2.6"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <!-- Telemetry Node Dot -->
-  <circle cx="32" cy="18.5" r="2.2" fill="#a7f3d0" />
+  <!-- Tilted Syringe on right -->
+  <g transform="translate(46 31) rotate(32)">
+    <rect x="-4" y="-12" width="8" height="20" rx="1.6" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
+    <line x1="-1.5" y1="-7" x2="2" y2="-7" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="-1.5" y1="-2.5" x2="2" y2="-2.5" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="-1.5" y1="2" x2="2" y2="2" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="0" y1="-12" x2="0" y2="-17" stroke="#ffffff" stroke-width="2" />
+    <line x1="-4.5" y1="-17" x2="4.5" y2="-17" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+    <line x1="-6" y1="-12" x2="6" y2="-12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
+    <path d="M-2 8L0 15.5L2 8Z" fill="#ffffff" />
+  </g>
 </svg>

@@ -26,7 +26,7 @@ import { AmbientBackground } from './components/AmbientBackground';
 import { CountUp } from './components/CountUp';
 import { Esp32PinoutInteractive } from './components/Esp32PinoutInteractive';
 import { KinematicSimulator } from './components/KinematicSimulator';
-import { MedFlowLogo } from './components/MedFlowLogo';
+import { MedFlowWordmark } from './components/MedFlowLogo';
 import { PowerInfraInteractive } from './components/PowerInfraInteractive';
 import { Preloader } from './components/Preloader';
 import { Pump3DViewer } from './components/Pump3DViewer';
@@ -154,11 +154,8 @@ export default function App() {
       {/* Clean Sticky Navbar */}
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 dark:border-slate-800/80 dark:bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1360px] items-center justify-between px-4 py-3.5 sm:px-6">
-          <a href="#top" className="flex items-center gap-3 group">
-            <MedFlowLogo className="h-10 w-10 rounded-xl shadow-md shadow-cyan-500/25 transition-transform duration-300 group-hover:scale-105" />
-            <span className="text-2xl sm:text-[26px] font-extrabold tracking-tight leading-none text-slate-900 dark:text-white">
-              Med<span className="text-cyan-600 dark:text-cyan-400">Flow</span>
-            </span>
+          <a href="#top" className="group">
+            <MedFlowWordmark />
           </a>
 
           <nav className="hidden items-center gap-7 text-sm md:flex">
